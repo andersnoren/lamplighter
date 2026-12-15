@@ -188,15 +188,16 @@ function lamplighter_get_css( $state, $scope ) {
  * Adds the CSS and pre-paint script; the block renders before wp_head.
  *
  * @param array $attributes Block attributes.
- * @return bool Whether the toggle works on this page.
+ * @return string The default state ('light' or 'dark'), or '' if the toggle
+ *                can't work on this page.
  */
 function lamplighter_enqueue( $attributes ) {
-	static $done = false;
+	static $done = '';
 	$config      = $done || did_action( 'wp_head' ) ? null : lamplighter_get_config( $attributes );
 	if ( ! $config ) {
 		return $done;
 	}
-	$done  = true;
+	$done  = $config['default']['scheme'];
 	$other = $config['alternate']['scheme'];
 	$css   = lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
 	if ( $config['system'] ) {
@@ -227,7 +228,7 @@ function lamplighter_enqueue( $attributes ) {
 		},
 		1
 	);
-	return true;
+	return $done;
 }
 
 /**

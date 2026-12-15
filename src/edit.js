@@ -203,8 +203,14 @@ function toCSS( value ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { alternatePalette, followSystem, label, labelPosition, style } =
-		attributes;
+	const {
+		alternatePalette,
+		alternateLabel,
+		followSystem,
+		label,
+		labelPosition,
+		style,
+	} = attributes;
 	const [ preview, setPreview ] = useState( false );
 	const [ canvas, setCanvas ] = useState();
 
@@ -303,15 +309,30 @@ export default function Edit( { attributes, setAttributes } ) {
 			alternatePalette: '',
 			followSystem: true,
 		} );
-	// Typed on the canvas, as the Search block's label and button text.
+	// Typed on the canvas, as the Search block's label and button text. With
+	// Preview on it's the text for the palette switched to; left empty, the
+	// first text shows there too (as the placeholder).
 	const labelText = labelPosition !== 'none' && (
 		<RichText
+			key={ preview ? 'alternate' : 'default' }
 			tagName="span"
 			className="wp-block-lamplighter-dark-mode-toggle__label"
-			aria-label={ __( 'Text label', 'lamplighter' ) }
-			placeholder={ __( 'Add text…', 'lamplighter' ) }
-			value={ label }
-			onChange={ ( value ) => setAttributes( { label: value } ) }
+			aria-label={
+				preview
+					? __( 'Text label while switched', 'lamplighter' )
+					: __( 'Text label', 'lamplighter' )
+			}
+			placeholder={
+				preview && label.trim()
+					? label
+					: __( 'Add text…', 'lamplighter' )
+			}
+			value={ preview ? alternateLabel : label }
+			onChange={ ( value ) =>
+				setAttributes(
+					preview ? { alternateLabel: value } : { label: value }
+				)
+			}
 			allowedFormats={ [] }
 			withoutInteractiveFormatting
 		/>

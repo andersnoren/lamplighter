@@ -28,6 +28,10 @@
 			"type": "string",
 			"default": ""
 		},
+		"alternateLabel": {
+			"type": "string",
+			"default": ""
+		},
 		"labelPosition": {
 			"type": "string",
 			"enum": [

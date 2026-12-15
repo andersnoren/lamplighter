@@ -46,3 +46,10 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	-webkit-mask-image: $sun;
 	mask-image: $sun;
 }
+
+// With a text for each state, only the one for the colors showing. Without the
+// attribute (no JavaScript) the light text shows, as the moon does.
+:root:not([data-lamplighter="dark"]) .wp-block-lamplighter-dark-mode-toggle__label[data-scheme="dark"],
+:root[data-lamplighter="dark"] .wp-block-lamplighter-dark-mode-toggle__label[data-scheme="light"] {
+	display: none;
+}
