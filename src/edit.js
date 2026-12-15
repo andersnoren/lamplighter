@@ -9,16 +9,12 @@ import {
 	Button,
 	ColorIndicator,
 	ExternalLink,
-	Notice,
 	PanelBody,
 	Placeholder,
 	TextControl,
 	ToggleControl,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-
-// Below this difference in background luminance, a switch is hard to notice.
-const MIN_DIFFERENCE = 0.25;
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -129,7 +125,6 @@ export default function Edit( { attributes, setAttributes } ) {
 	const automatic = getAutomatic( palettes, current );
 	const alternateItem = find( alternatePalette ) ?? automatic;
 	const currentIsDark = alternateItem.luminance > current.luminance;
-	const difference = Math.abs( alternateItem.luminance - current.luminance );
 	const currentName =
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
@@ -176,18 +171,6 @@ export default function Edit( { attributes, setAttributes } ) {
 							</p>
 						) }
 					</div>
-					{ difference < MIN_DIFFERENCE && (
-						<Notice
-							status="warning"
-							isDismissible={ false }
-							className="lamplighter-notice"
-						>
-							{ __(
-								'These two palettes are close in lightness, so visitors may hardly notice the switch. Choose one with a light background and one with a dark background.',
-								'lamplighter'
-							) }
-						</Notice>
-					) }
 					<PalettePicker
 						legend={ __( 'Colors to switch to', 'lamplighter' ) }
 						options={ alternateOptions }
