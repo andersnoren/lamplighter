@@ -33,6 +33,7 @@ import {
 	Placeholder,
 	ToggleControl,
 	ToolbarButton,
+	ToolbarDropdownMenu,
 	ToolbarGroup,
 	VisuallyHidden,
 	__experimentalHStack as HStack,
@@ -46,6 +47,38 @@ import {
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check, pullLeft, pullRight } from '@wordpress/icons';
+
+// The Display menu's icons, drawn like core's pullLeft: the block stands for
+// the toggle's icon, the lines for its text.
+const displayIcon = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M15 18H9V6h6v12Z" />
+	</svg>
+);
+// Icon and text, without a side: the position buttons show the side.
+const displayBoth = (
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		viewBox="0 0 24 24"
+		style={ { fill: 'none' } }
+		stroke="currentColor"
+		strokeWidth="1.5"
+	>
+		<path d="M14 18h-4V6h4v12Z" fill="currentColor" stroke="none" />
+		<path d="M3 9.25h4.5m0 5.5H3M16.5 9.25H21m0 5.5h-4.5" />
+	</svg>
+);
+const displayText = (
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		viewBox="0 0 24 24"
+		style={ { fill: 'none' } }
+		stroke="currentColor"
+		strokeWidth="1.5"
+	>
+		<path d="M8.5 9.25h7m0 5.5h-7" />
+	</svg>
+);
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -193,7 +226,7 @@ function toCSS( value ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { alternateLabel, label, labelPosition, style } = attributes;
+	const { alternateLabel, display, label, labelPosition, style } = attributes;
 	const [ preview, setPreview ] = useState( false );
 	const [ canvas, setCanvas ] = useState();
 
@@ -316,7 +349,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
 	// first text shows there too (as the placeholder).
-	const labelText = labelPosition !== 'none' && (
+	const labelText = display !== 'icon' && (
 		<RichText
 			key={ preview ? 'alternate' : 'default' }
 			tagName="span"
@@ -342,7 +375,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		/>
 	);
 	// As Media & Text's media position: the pressed button shows where the
-	// text is, and pressing it again removes the text. Before and after follow
+	// text is (with Display set to icon and text). Before and after follow
 	// the reading direction, so the icons swap in right-to-left languages. In
 	// the icons the block stands for our icon and the lines for the text.
 	const positions = [
@@ -358,6 +391,40 @@ export default function Edit( { attributes, setAttributes } ) {
 		},
 	];
 
+	// Display: icon only, text only, or both. The first time there's text it
+	// says what clicking does: “Dark mode” on the light colors (the second
+	// text, for Text only, “Light mode”), the other way round for dark sites.
+	const toDark = alternateItem.luminance < current.luminance;
+	const dark = __( 'Dark mode', 'lamplighter' );
+	const light = __( 'Light mode', 'lamplighter' );
+	const setDisplay = ( value ) => {
+		const changes = { display: value };
+		if ( value !== 'icon' && ! label.trim() ) {
+			changes.label = toDark ? dark : light;
+		}
+		if ( value === 'text' && ! alternateLabel.trim() ) {
+			changes.alternateLabel = toDark ? light : dark;
+		}
+		setAttributes( changes );
+	};
+	const displays = [
+		{
+			value: 'icon',
+			icon: displayIcon,
+			title: __( 'Icon only', 'lamplighter' ),
+		},
+		{
+			value: 'text',
+			icon: displayText,
+			title: __( 'Text only', 'lamplighter' ),
+		},
+		{
+			value: 'both',
+			icon: displayBoth,
+			title: __( 'Icon and text', 'lamplighter' ),
+		},
+	];
+
 	return (
 		<>
 			{ /* The text label's position is a block setting, as in the Search
@@ -365,37 +432,37 @@ export default function Edit( { attributes, setAttributes } ) {
 			Custom HTML block's. */ }
 			<BlockControls group="block">
 				<ToolbarGroup>
-					{ positions.map( ( position ) => {
-						const active = labelPosition === position.value;
-						return (
+					<ToolbarDropdownMenu
+						icon={
+							displays.find( ( d ) => d.value === display )?.icon
+						}
+						label={ __( 'Display', 'lamplighter' ) }
+						controls={ displays.map( ( option ) => ( {
+							title: option.title,
+							icon: option.icon,
+							role: 'menuitemradio',
+							isActive: display === option.value,
+							onClick: () => setDisplay( option.value ),
+						} ) ) }
+					/>
+				</ToolbarGroup>
+				{ display === 'both' && (
+					<ToolbarGroup>
+						{ positions.map( ( position ) => (
 							<ToolbarButton
 								key={ position.value }
 								icon={ position.icon }
-								label={
-									active
-										? __( 'Remove text', 'lamplighter' )
-										: position.title
-								}
-								isPressed={ active }
+								label={ position.title }
+								isPressed={ labelPosition === position.value }
 								onClick={ () =>
 									setAttributes( {
-										labelPosition: active
-											? 'none'
-											: position.value,
-										// A starting text the first time.
-										label:
-											! active && ! label.trim()
-												? __(
-														'Dark mode',
-														'lamplighter'
-													)
-												: label,
+										labelPosition: position.value,
 									} )
 								}
 							/>
-						);
-					} ) }
-				</ToolbarGroup>
+						) ) }
+					</ToolbarGroup>
+				) }
 			</BlockControls>
 			<BlockControls group="other">
 				<ToolbarGroup>
@@ -542,12 +609,18 @@ export default function Edit( { attributes, setAttributes } ) {
 						.join( ' ' ) }
 					style={ buttonStyle }
 				>
-					{ labelPosition === 'before' && labelText }
-					<span
-						className="wp-block-lamplighter-dark-mode-toggle__icon"
-						aria-hidden="true"
-					/>
-					{ labelPosition === 'after' && labelText }
+					{ display === 'both' &&
+						labelPosition === 'before' &&
+						labelText }
+					{ display !== 'text' && (
+						<span
+							className="wp-block-lamplighter-dark-mode-toggle__icon"
+							aria-hidden="true"
+						/>
+					) }
+					{ ( display === 'text' ||
+						( display === 'both' && labelPosition === 'after' ) ) &&
+						labelText }
 				</span>
 			</div>
 		</>

@@ -10,9 +10,12 @@ defined( 'ABSPATH' ) || exit;
 
 $lamplighter_default = lamplighter_enqueue();
 if ( $lamplighter_default ) {
-	$lamplighter_style    = $attributes['style'] ?? array();
-	$lamplighter_position = $attributes['labelPosition'];
-	$lamplighter_label    = 'none' === $lamplighter_position ? '' : trim( $attributes['label'] );
+	$lamplighter_style   = $attributes['style'] ?? array();
+	$lamplighter_display = $attributes['display'];
+	$lamplighter_label   = 'icon' === $lamplighter_display ? '' : trim( $attributes['label'] );
+	// Text only drops the icon, unless there's no text to show.
+	$lamplighter_position = 'both' === $lamplighter_display ? $attributes['labelPosition'] : 'after';
+	$lamplighter_icon     = 'text' === $lamplighter_display && $lamplighter_label ? '' : '<span class="wp-block-lamplighter-dark-mode-toggle__icon" aria-hidden="true"></span>';
 	$lamplighter_other    = $lamplighter_label ? trim( $attributes['alternateLabel'] ) : '';
 	$lamplighter_text     = $lamplighter_label ? '<span class="wp-block-lamplighter-dark-mode-toggle__label">' . esc_html( $lamplighter_label ) . '</span>' : '';
 	// A second text for the palette switched to: CSS shows the one that
@@ -39,13 +42,14 @@ if ( $lamplighter_default ) {
 		$lamplighter_button['css'] = ( $lamplighter_button['css'] ?? '' ) . 'gap:' . preg_replace( '/^var:preset\|([\w-]+)\|([\w-]+)$/', 'var(--wp--preset--$1--$2)', $lamplighter_gap ) . ';';
 	}
 	printf(
-		'<div %s><button type="button" class="%s"%s%s%s>%s<span class="wp-block-lamplighter-dark-mode-toggle__icon" aria-hidden="true"></span>%s</button></div>',
+		'<div %s><button type="button" class="%s"%s%s%s>%s%s%s</button></div>',
 		get_block_wrapper_attributes(), // phpcs:ignore WordPress.Security.EscapeOutput
 		esc_attr( trim( 'wp-block-lamplighter-dark-mode-toggle__button ' . ( $lamplighter_button['classnames'] ?? '' ) . ( str_contains( $attributes['className'] ?? '', 'is-style-button' ) ? ' wp-element-button' : '' ) ) ),
 		empty( $lamplighter_button['css'] ) ? '' : ' style="' . esc_attr( $lamplighter_button['css'] ) . '"',
 		$lamplighter_swap ? '' : ' aria-pressed="false"',
 		$lamplighter_label ? '' : ' aria-label="' . esc_attr__( 'Dark colors', 'lamplighter' ) . '"',
 		'before' === $lamplighter_position ? $lamplighter_text : '', // phpcs:ignore WordPress.Security.EscapeOutput
+		$lamplighter_icon, // phpcs:ignore WordPress.Security.EscapeOutput
 		'after' === $lamplighter_position ? $lamplighter_text : '' // phpcs:ignore WordPress.Security.EscapeOutput
 	);
 }

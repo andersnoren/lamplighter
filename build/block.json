@@ -24,14 +24,22 @@
       "type": "string",
       "default": ""
     },
+    "display": {
+      "type": "string",
+      "enum": [
+        "icon",
+        "text",
+        "both"
+      ],
+      "default": "icon"
+    },
     "labelPosition": {
       "type": "string",
       "enum": [
-        "none",
         "before",
         "after"
       ],
-      "default": "none"
+      "default": "after"
     }
   },
   "supports": {
