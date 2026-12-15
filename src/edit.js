@@ -512,6 +512,9 @@ export default function Edit( { attributes, setAttributes } ) {
 				<span
 					className={ [
 						'wp-block-lamplighter-dark-mode-toggle__button',
+						// The Button style: the theme's button element styles.
+						attributes.className?.includes( 'is-style-button' ) &&
+							'wp-element-button',
 						borderProps.className,
 						isDark && 'is-dark',
 					]

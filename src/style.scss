@@ -1,6 +1,7 @@
 // The toggle: a wrapper that takes the layout, margin, typography and text
 // color, and the button (a <span> in the editor), which takes the border,
-// padding and block gap and inherits the rest.
+// padding and block gap and inherits the rest. The Button style adds core's
+// wp-element-button class, so the theme's button element styles take over.
 // Placeholder icons until Anders delivers the final sun and moon.
 $moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z'/%3E%3C/svg%3E");
 $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 1.5v2M12 20.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M1.5 12h2M20.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4'/%3E%3C/svg%3E");
@@ -10,6 +11,11 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	align-items: center;
 	gap: 0.5em;
 	box-sizing: border-box;
+	cursor: pointer;
+}
+
+// The default style: a plain button that looks like the text around it.
+.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button) {
 	margin: 0;
 	padding: 0.25em;
 	border-width: 0;
@@ -21,7 +27,6 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	letter-spacing: inherit;
 	text-decoration: inherit;
 	text-transform: inherit;
-	cursor: pointer;
 }
 
 // A visible focus ring for themes that don't style buttons; theme rules win.

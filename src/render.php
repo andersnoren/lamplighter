@@ -41,7 +41,7 @@ if ( $lamplighter_default ) {
 	printf(
 		'<div %s><button type="button" class="%s"%s%s%s>%s<span class="wp-block-lamplighter-dark-mode-toggle__icon" aria-hidden="true"></span>%s</button></div>',
 		get_block_wrapper_attributes(), // phpcs:ignore WordPress.Security.EscapeOutput
-		esc_attr( trim( 'wp-block-lamplighter-dark-mode-toggle__button ' . ( $lamplighter_button['classnames'] ?? '' ) ) ),
+		esc_attr( trim( 'wp-block-lamplighter-dark-mode-toggle__button ' . ( $lamplighter_button['classnames'] ?? '' ) . ( str_contains( $attributes['className'] ?? '', 'is-style-button' ) ? ' wp-element-button' : '' ) ) ),
 		empty( $lamplighter_button['css'] ) ? '' : ' style="' . esc_attr( $lamplighter_button['css'] ) . '"',
 		$lamplighter_swap ? '' : ' aria-pressed="false"',
 		$lamplighter_label ? '' : ' aria-label="' . esc_attr__( 'Dark colors', 'lamplighter' ) . '"',
