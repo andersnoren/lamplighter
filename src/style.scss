@@ -29,6 +29,12 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	text-transform: inherit;
 }
 
+// With text, no padding, so the text lines up with the words around it (in
+// Navigation, for example). The icon alone keeps it for a larger target.
+.wp-block-lamplighter-dark-mode-toggle__button.has-text:not(.wp-element-button) {
+	padding: 0;
+}
+
 // A visible focus ring for themes that don't style buttons; theme rules win.
 :where(.wp-block-lamplighter-dark-mode-toggle__button:focus-visible) {
 	outline: 2px solid currentcolor;

@@ -602,6 +602,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						attributes.className?.includes( 'is-style-button' ) &&
 							'wp-element-button',
 						borderProps.className,
+						display !== 'icon' && 'has-text',
 						isDark && 'is-dark',
 					]
 						.filter( Boolean )
