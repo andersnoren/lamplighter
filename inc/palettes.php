@@ -296,3 +296,22 @@ function lamplighter_get_options() {
 		'system'    => (bool) ( $options['system'] ?? true ),
 	);
 }
+
+/**
+ * Clears page caches when the site-wide settings change, since cached pages
+ * carry the colors' CSS inline. Covers the common cache plugins; hosts can
+ * hook in through the lamplighter_clear_caches action.
+ */
+function lamplighter_clear_caches() {
+	foreach ( array( 'wp_cache_clear_cache', 'w3tc_flush_all', 'rocket_clean_domain', 'sg_cachepress_purge_cache' ) as $function ) {
+		if ( function_exists( $function ) ) {
+			$function();
+		}
+	}
+	if ( class_exists( 'autoptimizeCache' ) ) {
+		autoptimizeCache::clearall();
+	}
+	foreach ( array( 'litespeed_purge_all', 'wpfc_clear_all_cache', 'cache_enabler_clear_complete_cache', 'breeze_clear_all_cache', 'wphb_clear_page_cache', 'rt_nginx_helper_purge_all', 'lamplighter_clear_caches' ) as $action ) {
+		do_action( $action ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
+	}
+}
