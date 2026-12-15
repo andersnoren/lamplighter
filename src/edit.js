@@ -3,18 +3,33 @@
  * sidebar with the site's current colors, the colors to switch to, the
  * system option and the label.
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+// The experimental components are the ones core's own sidebars use (ToolsPanel
+// for block settings, ItemGroup and ZStack for Styles → Colors → Palette), so
+// the block looks like the rest of the editor. Recheck them on each release.
+/* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
-	Button,
+	BaseControl,
 	ColorIndicator,
-	ExternalLink,
-	PanelBody,
+	FlexItem,
+	Icon,
 	Placeholder,
 	TextControl,
 	ToggleControl,
+	VisuallyHidden,
+	__experimentalHStack as HStack,
+	__experimentalItem as Item,
+	__experimentalItemGroup as ItemGroup,
+	__experimentalText as Text,
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
+	__experimentalVStack as VStack,
+	__experimentalZStack as ZStack,
 } from '@wordpress/components';
+/* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
+import { check, external } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -43,35 +58,50 @@ function getAutomatic( palettes, current ) {
 	return best;
 }
 
+/**
+ * Overlapping color circles, as in Styles → Colors → Palette. Each circle has
+ * a white base, so semitransparent colors don't blend into their neighbors.
+ *
+ * @param {Object}   props
+ * @param {string[]} props.colors Colors.
+ */
 function Swatches( { colors } ) {
 	return (
-		<span className="lamplighter-palette__swatches" aria-hidden="true">
-			{ colors.map( ( color, index ) => (
-				<ColorIndicator key={ index } colorValue={ color } />
+		<ZStack isLayered={ false } offset={ -8 }>
+			{ colors.slice( 0, 5 ).map( ( color, index ) => (
+				<span key={ index } className="lamplighter-swatch">
+					<ColorIndicator colorValue={ color } />
+				</span>
 			) ) }
-		</span>
+		</ZStack>
 	);
 }
 
-function PalettePicker( { legend, options, value, onChange } ) {
+/**
+ * A palette as a row in a bordered item group, as core lists them.
+ *
+ * @param {Object}     props
+ * @param {Object}     props.palette Palette.
+ * @param {string}     props.title   Title to show.
+ * @param {Object}     props.end     What goes at the end of the row.
+ * @param {() => void} props.onClick Makes the row a button.
+ * @param {boolean}    props.pressed Whether the row is the selected one.
+ * @param {string}     props.href    Makes the row a link.
+ */
+function PaletteItem( { palette, title, end, onClick, pressed, href } ) {
+	const props = href
+		? { as: 'a', href, target: '_blank', rel: 'noreferrer' }
+		: { onClick, 'aria-pressed': onClick ? pressed : undefined };
 	return (
-		<fieldset className="lamplighter-picker">
-			<legend className="lamplighter-picker__legend">{ legend }</legend>
-			{ options.map( ( option ) => (
-				<Button
-					key={ option.id }
-					className="lamplighter-palette"
-					isPressed={ value === option.id }
-					onClick={ () => onChange( option.id ) }
-					__next40pxDefaultSize
-				>
-					<Swatches colors={ option.colors } />
-					<span className="lamplighter-palette__title">
-						{ option.title }
-					</span>
-				</Button>
-			) ) }
-		</fieldset>
+		<Item { ...props } className="lamplighter-item">
+			<HStack justify="flex-start">
+				<Swatches colors={ palette.colors } />
+				<FlexItem isBlock className="lamplighter-item__title">
+					{ title ?? palette.title }
+				</FlexItem>
+				{ end }
+			</HStack>
+		</Item>
 	);
 }
 
@@ -129,89 +159,171 @@ export default function Edit( { attributes, setAttributes } ) {
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 
-	const alternateOptions = [
-		{
-			...automatic,
-			id: '',
-			title: sprintf(
-				/* translators: %s: Name of a color palette. */
-				__( 'Automatic (%s)', 'lamplighter' ),
-				automatic.title
-			),
-		},
-		...palettes.filter( ( palette ) => palette.id !== 'current' ),
-	];
+	const isAutomatic = ! find( alternatePalette );
+	const choices = palettes.filter( ( palette ) => palette.id !== 'current' );
+	const resetAll = () =>
+		setAttributes( {
+			alternatePalette: '',
+			followSystem: true,
+			label: '',
+		} );
 
 	return (
 		<>
 			<InspectorControls>
-				<PanelBody title={ __( 'Colors', 'lamplighter' ) }>
-					<div className="lamplighter-current">
-						<p className="lamplighter-picker__legend">
-							{ __( 'Current colors', 'lamplighter' ) }
-						</p>
-						<p className="lamplighter-current__palette">
-							<Swatches colors={ current.colors } />
-							{ currentName }
-						</p>
-						{ canEditStyles && ! inSiteEditor && (
-							<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
-								{ __(
-									'Change in the Site Editor',
-									'lamplighter'
+				<ToolsPanel
+					label={ __( 'Settings', 'lamplighter' ) }
+					resetAll={ resetAll }
+				>
+					<ToolsPanelItem
+						label={ __( 'Colors', 'lamplighter' ) }
+						hasValue={ () => ! isAutomatic }
+						onDeselect={ () =>
+							setAttributes( { alternatePalette: '' } )
+						}
+						isShownByDefault
+					>
+						<VStack spacing={ 4 }>
+							<fieldset className="lamplighter-group">
+								<BaseControl.VisualLabel as="legend">
+									{ __( 'Current colors', 'lamplighter' ) }
+								</BaseControl.VisualLabel>
+								<ItemGroup isBordered isSeparated>
+									<PaletteItem
+										palette={ current }
+										title={ currentName }
+										href={
+											canEditStyles && ! inSiteEditor
+												? 'site-editor.php?p=%2Fstyles&section=%2Fcolors'
+												: undefined
+										}
+										end={
+											canEditStyles &&
+											! inSiteEditor && (
+												<>
+													<Icon icon={ external } />
+													<VisuallyHidden>
+														{ __(
+															'Change in the Site Editor (opens in a new tab)',
+															'lamplighter'
+														) }
+													</VisuallyHidden>
+												</>
+											)
+										}
+									/>
+								</ItemGroup>
+								{ canEditStyles && inSiteEditor && (
+									<Text variant="muted" as="p">
+										{ __(
+											'Change them under Styles → Colors.',
+											'lamplighter'
+										) }
+									</Text>
 								) }
-							</ExternalLink>
-						) }
-						{ canEditStyles && inSiteEditor && (
-							<p className="lamplighter-current__note">
-								{ __(
-									'Change them under Styles → Colors.',
-									'lamplighter'
-								) }
-							</p>
-						) }
-					</div>
-					<PalettePicker
-						legend={ __( 'Colors to switch to', 'lamplighter' ) }
-						options={ alternateOptions }
-						value={
-							find( alternatePalette ) ? alternatePalette : ''
+							</fieldset>
+							<fieldset className="lamplighter-group">
+								<BaseControl.VisualLabel as="legend">
+									{ __(
+										'Colors to switch to',
+										'lamplighter'
+									) }
+								</BaseControl.VisualLabel>
+								<VStack spacing={ 3 }>
+									<ToggleControl
+										label={ __(
+											'Choose automatically',
+											'lamplighter'
+										) }
+										checked={ isAutomatic }
+										onChange={ ( value ) =>
+											setAttributes( {
+												alternatePalette: value
+													? ''
+													: automatic.id,
+											} )
+										}
+										__nextHasNoMarginBottom
+									/>
+									<ItemGroup isBordered isSeparated>
+										{ ( isAutomatic
+											? [ automatic ]
+											: choices
+										).map( ( palette ) => (
+											<PaletteItem
+												key={ palette.id }
+												palette={ palette }
+												pressed={
+													palette.id ===
+													alternateItem.id
+												}
+												onClick={
+													isAutomatic
+														? undefined
+														: () =>
+																setAttributes( {
+																	alternatePalette:
+																		palette.id,
+																} )
+												}
+												end={
+													! isAutomatic &&
+													palette.id ===
+														alternateItem.id && (
+														<Icon icon={ check } />
+													)
+												}
+											/>
+										) ) }
+									</ItemGroup>
+								</VStack>
+							</fieldset>
+						</VStack>
+					</ToolsPanelItem>
+					<ToolsPanelItem
+						label={ __( 'Follow system setting', 'lamplighter' ) }
+						hasValue={ () => ! followSystem }
+						onDeselect={ () =>
+							setAttributes( { followSystem: true } )
 						}
-						onChange={ ( id ) =>
-							setAttributes( { alternatePalette: id } )
-						}
-					/>
-				</PanelBody>
-				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
-					<ToggleControl
-						label={ __(
-							'Follow the visitor’s system setting',
-							'lamplighter'
-						) }
-						help={ __(
-							'Shows dark colors to visitors whose device is set to dark mode, until they use the toggle.',
-							'lamplighter'
-						) }
-						checked={ followSystem }
-						onChange={ ( value ) =>
-							setAttributes( { followSystem: value } )
-						}
-						__nextHasNoMarginBottom
-					/>
-					<TextControl
+						isShownByDefault
+					>
+						<ToggleControl
+							label={ __(
+								'Follow the visitor’s system setting',
+								'lamplighter'
+							) }
+							help={ __(
+								'Shows dark colors to visitors whose device is set to dark mode, until they use the toggle.',
+								'lamplighter'
+							) }
+							checked={ followSystem }
+							onChange={ ( value ) =>
+								setAttributes( { followSystem: value } )
+							}
+							__nextHasNoMarginBottom
+						/>
+					</ToolsPanelItem>
+					<ToolsPanelItem
 						label={ __( 'Label', 'lamplighter' ) }
-						help={ __(
-							'Optional text next to the icon. Without it, the button is icon only.',
-							'lamplighter'
-						) }
-						value={ label }
-						onChange={ ( value ) =>
-							setAttributes( { label: value } )
-						}
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-					/>
-				</PanelBody>
+						hasValue={ () => !! label }
+						onDeselect={ () => setAttributes( { label: '' } ) }
+					>
+						<TextControl
+							label={ __( 'Label', 'lamplighter' ) }
+							help={ __(
+								'Text next to the icon. Without it, the button is icon only.',
+								'lamplighter'
+							) }
+							value={ label }
+							onChange={ ( value ) =>
+								setAttributes( { label: value } )
+							}
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+						/>
+					</ToolsPanelItem>
+				</ToolsPanel>
 			</InspectorControls>
 			<div { ...blockProps }>
 				<span
