@@ -39,7 +39,7 @@ function lamplighter_get_palettes() {
 	$theme    = WP_Theme_JSON_Resolver::get_theme_data( array(), array( 'with_supports' => false ) )->get_raw_data();
 	$theme    = array(
 		'slug'  => 'default',
-		'title' => __( 'Theme default', 'lamplighter' ),
+		'title' => _x( 'Default', 'palette name', 'lamplighter' ),
 	) + $theme;
 	foreach ( array_merge( array( $theme ), WP_Theme_JSON_Resolver::get_style_variations() ) as $variation ) {
 		$data = lamplighter_extract_colors(
