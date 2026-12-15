@@ -16,12 +16,11 @@ import {
 } from '@wordpress/block-editor';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 // The experimental components are the ones core's own sidebars use (ToolsPanel
-// for block settings, ItemGroup and ZStack for Styles → Colors → Palette), so
+// for block settings, ItemGroup for the rows in Styles → Colors), so
 // the block looks like the rest of the editor. Recheck them on each release.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
 	BaseControl,
-	ColorIndicator,
 	Dropdown,
 	FlexItem,
 	Icon,
@@ -41,7 +40,6 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
-	__experimentalZStack as ZStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
@@ -75,21 +73,20 @@ function getAutomatic( palettes, current ) {
 }
 
 /**
- * Overlapping color circles, as in Styles → Colors → Palette. Each circle has
- * a white base, so semitransparent colors don't blend into their neighbors.
+ * A palette's first four colors as stripes, as core previews color
+ * variations in Styles → Browse styles. The white base keeps semitransparent
+ * colors from showing the sidebar through them.
  *
  * @param {Object}   props
  * @param {string[]} props.colors Colors.
  */
 function Swatches( { colors } ) {
 	return (
-		<ZStack isLayered={ false } offset={ -8 }>
-			{ colors.slice( 0, 5 ).map( ( color, index ) => (
-				<span key={ index } className="lamplighter-swatch">
-					<ColorIndicator colorValue={ color } />
-				</span>
+		<span className="lamplighter-swatches" aria-hidden="true">
+			{ colors.slice( 0, 4 ).map( ( color, index ) => (
+				<span key={ index } style={ { background: color } } />
 			) ) }
-		</ZStack>
+		</span>
 	);
 }
 

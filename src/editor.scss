@@ -1,5 +1,5 @@
 // The block sidebar. Spacing and labels come from core components; this only
-// sizes the color circles and resets the fieldsets.
+// draws the color stripes and resets the fieldsets.
 
 .lamplighter-group {
 	min-width: 0;
@@ -8,19 +8,21 @@
 	border: 0;
 }
 
-// Each circle sits on white, so semitransparent colors don't blend together.
-.lamplighter-swatch {
-	display: block;
+// Stripes as in core's color variation previews (Styles → Browse styles), on
+// white so semitransparent colors don't show the sidebar through them.
+.lamplighter-swatches {
+	display: flex;
 	flex-shrink: 0;
-	width: 24px;
+	width: 64px;
 	height: 24px;
-	border-radius: 50%;
+	overflow: hidden;
+	border-radius: 2px;
+	outline: 1px solid rgba(0, 0, 0, 0.1);
+	outline-offset: -1px;
 	background: #fff;
 
-	.component-color-indicator {
-		display: block;
-		width: 100%;
-		height: 100%;
+	> span {
+		flex-grow: 1;
 	}
 }
 
