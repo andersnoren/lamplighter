@@ -588,7 +588,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						>
 							<ToggleControl
 								label={ __(
-									'Follow the visitor’s light or dark mode',
+									'Follow the visitor’s light or dark mode system setting',
 									'lamplighter'
 								) }
 								checked={ followSystem }
