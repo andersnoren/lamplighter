@@ -2,7 +2,7 @@
  * The toggle on the front end: flips the colors through window.lamplighter
  * (from the pre-paint script) and keeps every toggle's aria-pressed in step.
  */
-const selector = '.wp-block-lamplighter-dark-mode-toggle__button';
+const selector = 'button.wp-block-lamplighter-dark-mode-toggle';
 
 function update() {
 	const dark = window.lamplighter?.get() === 'dark';

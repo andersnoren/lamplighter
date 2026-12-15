@@ -1,25 +1,29 @@
-// The toggle button, on the front end and in the editor.
+// The toggle, on the front end (a <button>) and in the editor (a <div>). The
+// block supports set typography, border, spacing and text color inline or
+// through preset classes, which win over these defaults.
 // Placeholder icons until Anders delivers the final sun and moon.
 $moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z'/%3E%3C/svg%3E");
 $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 1.5v2M12 20.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M1.5 12h2M20.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4'/%3E%3C/svg%3E");
 
-.wp-block-lamplighter-dark-mode-toggle__button {
+.wp-block-lamplighter-dark-mode-toggle {
 	display: inline-flex;
 	align-items: center;
 	gap: 0.5em;
+	box-sizing: border-box;
 	margin: 0;
 	padding: 0.25em;
-	border: 0;
+	border-width: 0;
 	border-radius: 0.25em;
 	background: none;
 	color: inherit;
 	font: inherit;
 	line-height: inherit;
+	text-align: inherit;
 	cursor: pointer;
 }
 
 // A visible focus ring for themes that don't style buttons; any theme rule wins.
-:where(.wp-block-lamplighter-dark-mode-toggle__button:focus-visible) {
+:where(.wp-block-lamplighter-dark-mode-toggle:focus-visible) {
 	outline: 2px solid currentColor;
 	outline-offset: 2px;
 }
@@ -36,7 +40,7 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 
 // A sun when the dark colors are showing: pressing it brings back the light.
 :root[data-lamplighter="dark"] .wp-block-lamplighter-dark-mode-toggle__icon,
-.wp-block-lamplighter-dark-mode-toggle__button.is-dark .wp-block-lamplighter-dark-mode-toggle__icon {
+.wp-block-lamplighter-dark-mode-toggle.is-dark .wp-block-lamplighter-dark-mode-toggle__icon {
 	-webkit-mask-image: $sun;
 	mask-image: $sun;
 }

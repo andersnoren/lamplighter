@@ -1,10 +1,11 @@
 /**
  * The block in the editor: the button as visitors first see it, and the
- * sidebar with the site's current colors, the colors to switch to, the
- * system option and the label.
+ * sidebar with the site's current colors, the colors to switch to (with a
+ * preview), the system option and the text label.
  */
 import { __ } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { useCallback, useEffect, useState } from '@wordpress/element';
 // The experimental components are the ones core's own sidebars use (ToolsPanel
 // for block settings, ItemGroup and ZStack for Styles → Colors → Palette), so
 // the block looks like the rest of the editor. Recheck them on each release.
@@ -12,6 +13,7 @@ import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
 	BaseControl,
 	ColorIndicator,
+	Dropdown,
 	FlexItem,
 	Icon,
 	Placeholder,
@@ -31,7 +33,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
-import { check, external } from '@wordpress/icons';
+import { check, chevronDown, external } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -82,18 +84,12 @@ function Swatches( { colors } ) {
 /**
  * A palette as a row in a bordered item group, as core lists them.
  *
- * @param {Object}     props
- * @param {Object}     props.palette Palette.
- * @param {string}     props.title   Title to show.
- * @param {Object}     props.end     What goes at the end of the row.
- * @param {() => void} props.onClick Makes the row a button.
- * @param {boolean}    props.pressed Whether the row is the selected one.
- * @param {string}     props.href    Makes the row a link.
+ * @param {Object} props
+ * @param {Object} props.palette Palette.
+ * @param {string} props.title   Title to show instead of the palette's.
+ * @param {Object} props.end     What goes at the end of the row.
  */
-function PaletteItem( { palette, title, end, onClick, pressed, href } ) {
-	const props = href
-		? { as: 'a', href, target: '_blank', rel: 'noreferrer' }
-		: { onClick, 'aria-pressed': onClick ? pressed : undefined };
+function PaletteItem( { palette, title, end, ...props } ) {
 	return (
 		<Item { ...props } className="lamplighter-item">
 			<HStack justify="flex-start">
@@ -107,9 +103,82 @@ function PaletteItem( { palette, title, end, onClick, pressed, href } ) {
 	);
 }
 
+/**
+ * The colors to switch to: a dropdown of palette rows, as core's color
+ * controls open a popover from a row.
+ *
+ * @param {Object}               props
+ * @param {Object[]}             props.options  Palettes to choose from.
+ * @param {Object}               props.value    The chosen palette.
+ * @param {(id: string) => void} props.onChange Called with a palette's id.
+ */
+function PaletteDropdown( { options, value, onChange } ) {
+	return (
+		<Dropdown
+			className="lamplighter-dropdown"
+			popoverProps={ {
+				placement: 'left-start',
+				offset: 36,
+				shift: true,
+			} }
+			renderToggle={ ( { isOpen, onToggle } ) => (
+				<ItemGroup isBordered isSeparated>
+					<PaletteItem
+						palette={ value }
+						onClick={ onToggle }
+						aria-expanded={ isOpen }
+						aria-haspopup="true"
+						end={ <Icon icon={ chevronDown } /> }
+					/>
+				</ItemGroup>
+			) }
+			renderContent={ ( { onClose } ) => (
+				<div className="lamplighter-dropdown__content">
+					<ItemGroup>
+						{ options.map( ( palette ) => (
+							<PaletteItem
+								key={ palette.id }
+								palette={ palette }
+								aria-pressed={ palette.id === value.id }
+								onClick={ () => {
+									onChange( palette.id );
+									onClose();
+								} }
+								end={
+									palette.id === value.id && (
+										<Icon icon={ check } />
+									)
+								}
+							/>
+						) ) }
+					</ItemGroup>
+				</div>
+			) }
+		/>
+	);
+}
+
+/**
+ * Turns a preset value such as `var:preset|spacing|30` into CSS.
+ *
+ * @param {string} value Value from the block's style attribute.
+ * @return {string|undefined} CSS value.
+ */
+function toCSS( value ) {
+	return typeof value === 'string'
+		? value.replace(
+				/^var:preset\|([\w-]+)\|([\w-]+)$/,
+				'var(--wp--preset--$1--$2)'
+			)
+		: undefined;
+}
+
 export default function Edit( { attributes, setAttributes } ) {
-	const { alternatePalette, followSystem, label, labelPosition } = attributes;
-	const blockProps = useBlockProps();
+	const { alternatePalette, followSystem, label, labelPosition, style } =
+		attributes;
+	const [ preview, setPreview ] = useState( false );
+	const [ canvas, setCanvas ] = useState();
+
 	// The palettes come from PHP through the editor settings (core/editor,
 	// since the block editor store only keeps the settings it knows).
 	const { all, canEditStyles } = useSelect( ( select ) => {
@@ -134,11 +203,49 @@ export default function Edit( { attributes, setAttributes } ) {
 		palette.id !== 'current' &&
 		palette.colors.join() === current?.colors.join();
 	// The theme's own colors are no alternate while they're the site's colors.
-	const palettes = all.filter(
-		( palette ) => palette.id !== 'default' || ! sameAsCurrent( palette )
+	const choices = all.filter(
+		( palette ) =>
+			palette.id !== 'current' &&
+			( palette.id !== 'default' || ! sameAsCurrent( palette ) )
 	);
+	const automatic = current && getAutomatic( choices, current );
+	const alternateItem =
+		choices.find( ( palette ) => palette.id === alternatePalette ) ??
+		automatic;
 
-	if ( ! current || palettes.length < 2 ) {
+	// Preview: the alternate palette's CSS in the editor canvas, scoped to an
+	// attribute on its root, while the toggle is on.
+	useEffect( () => {
+		if ( ! preview || ! canvas || ! alternateItem ) {
+			return;
+		}
+		const root = canvas.documentElement;
+		const styleTag = canvas.createElement( 'style' );
+		styleTag.id = 'lamplighter-preview';
+		styleTag.textContent = alternateItem.css;
+		canvas.head.appendChild( styleTag );
+		root.setAttribute( 'data-lamplighter-preview', '' );
+		return () => {
+			styleTag.remove();
+			root.removeAttribute( 'data-lamplighter-preview' );
+		};
+	}, [ preview, canvas, alternateItem ] );
+
+	const isDark =
+		!! alternateItem &&
+		alternateItem.luminance > current.luminance !== preview;
+	const canvasRef = useCallback( ( node ) => {
+		if ( node ) {
+			setCanvas( node.ownerDocument );
+		}
+	}, [] );
+	const blockProps = useBlockProps( {
+		ref: canvasRef,
+		className: isDark ? 'is-dark' : undefined,
+		style: { gap: toCSS( style?.spacing?.blockGap ) },
+	} );
+
+	if ( ! current || ! choices.length ) {
 		return (
 			<div { ...blockProps }>
 				<Placeholder
@@ -153,26 +260,16 @@ export default function Edit( { attributes, setAttributes } ) {
 		);
 	}
 
-	const find = ( id ) => palettes.find( ( palette ) => palette.id === id );
-	const automatic = getAutomatic( palettes, current );
-	const alternateItem = find( alternatePalette ) ?? automatic;
-	const currentIsDark = alternateItem.luminance > current.luminance;
 	const currentName =
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
-
-	// Without a choice, the automatic pick shows as selected and follows the
-	// site's colors; resetting the panel item goes back to it.
-	const isAutomatic = ! find( alternatePalette );
-	const choices = palettes.filter( ( palette ) => palette.id !== 'current' );
 	const resetAll = () =>
 		setAttributes( {
 			alternatePalette: '',
 			followSystem: true,
 			labelPosition: 'none',
 		} );
-
-	const labelText = label.trim() && (
+	const labelText = labelPosition !== 'none' && label.trim() && (
 		<span className="wp-block-lamplighter-dark-mode-toggle__label">
 			{ label }
 		</span>
@@ -187,7 +284,7 @@ export default function Edit( { attributes, setAttributes } ) {
 				>
 					<ToolsPanelItem
 						label={ __( 'Colors', 'lamplighter' ) }
-						hasValue={ () => ! isAutomatic }
+						hasValue={ () => !! alternatePalette }
 						onDeselect={ () =>
 							setAttributes( { alternatePalette: '' } )
 						}
@@ -199,17 +296,15 @@ export default function Edit( { attributes, setAttributes } ) {
 									{ __( 'Current colors', 'lamplighter' ) }
 								</BaseControl.VisualLabel>
 								<ItemGroup isBordered isSeparated>
-									<PaletteItem
-										palette={ current }
-										title={ currentName }
-										href={
-											canEditStyles && ! inSiteEditor
-												? 'site-editor.php?p=%2Fstyles&section=%2Fcolors'
-												: undefined
-										}
-										end={
-											canEditStyles &&
-											! inSiteEditor && (
+									{ canEditStyles && ! inSiteEditor ? (
+										<PaletteItem
+											as="a"
+											href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
+											target="_blank"
+											rel="noreferrer"
+											palette={ current }
+											title={ currentName }
+											end={
 												<>
 													<Icon icon={ external } />
 													<VisuallyHidden>
@@ -219,9 +314,14 @@ export default function Edit( { attributes, setAttributes } ) {
 														) }
 													</VisuallyHidden>
 												</>
-											)
-										}
-									/>
+											}
+										/>
+									) : (
+										<PaletteItem
+											palette={ current }
+											title={ currentName }
+										/>
+									) }
 								</ItemGroup>
 								{ canEditStyles && inSiteEditor && (
 									<Text variant="muted" as="p">
@@ -239,29 +339,34 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								<ItemGroup isBordered isSeparated>
-									{ choices.map( ( palette ) => (
-										<PaletteItem
-											key={ palette.id }
-											palette={ palette }
-											pressed={
-												palette.id === alternateItem.id
-											}
-											onClick={ () =>
+								<VStack spacing={ 3 }>
+									{ choices.length > 1 ? (
+										<PaletteDropdown
+											options={ choices }
+											value={ alternateItem }
+											onChange={ ( id ) =>
 												setAttributes( {
-													alternatePalette:
-														palette.id,
+													alternatePalette: id,
 												} )
 											}
-											end={
-												palette.id ===
-													alternateItem.id && (
-													<Icon icon={ check } />
-												)
-											}
 										/>
-									) ) }
-								</ItemGroup>
+									) : (
+										<ItemGroup isBordered isSeparated>
+											<PaletteItem
+												palette={ alternateItem }
+											/>
+										</ItemGroup>
+									) }
+									<ToggleControl
+										label={ __(
+											'Preview in the editor',
+											'lamplighter'
+										) }
+										checked={ preview }
+										onChange={ setPreview }
+										__nextHasNoMarginBottom
+									/>
+								</VStack>
 							</fieldset>
 						</VStack>
 					</ToolsPanelItem>
@@ -290,7 +395,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						/>
 					</ToolsPanelItem>
 					<ToolsPanelItem
-						label={ __( 'Label', 'lamplighter' ) }
+						label={ __( 'Text label', 'lamplighter' ) }
 						hasValue={ () => labelPosition !== 'none' }
 						onDeselect={ () =>
 							setAttributes( { labelPosition: 'none' } )
@@ -299,11 +404,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					>
 						<VStack spacing={ 3 }>
 							<ToggleGroupControl
-								label={ __( 'Label', 'lamplighter' ) }
-								help={ __(
-									'Text before or after the icon, in the reading direction of the site’s language.',
-									'lamplighter'
-								) }
+								label={ __( 'Text label', 'lamplighter' ) }
 								value={ labelPosition }
 								onChange={ ( value ) =>
 									setAttributes( {
@@ -337,7 +438,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							</ToggleGroupControl>
 							{ labelPosition !== 'none' && (
 								<TextControl
-									label={ __( 'Label text', 'lamplighter' ) }
+									label={ __( 'Text', 'lamplighter' ) }
 									value={ label }
 									onChange={ ( value ) =>
 										setAttributes( { label: value } )
@@ -351,19 +452,12 @@ export default function Edit( { attributes, setAttributes } ) {
 				</ToolsPanel>
 			</InspectorControls>
 			<div { ...blockProps }>
+				{ labelPosition === 'before' && labelText }
 				<span
-					className={
-						'wp-block-lamplighter-dark-mode-toggle__button' +
-						( currentIsDark ? ' is-dark' : '' )
-					}
-				>
-					{ labelPosition === 'before' && labelText }
-					<span
-						className="wp-block-lamplighter-dark-mode-toggle__icon"
-						aria-hidden="true"
-					/>
-					{ labelPosition === 'after' && labelText }
-				</span>
+					className="wp-block-lamplighter-dark-mode-toggle__icon"
+					aria-hidden="true"
+				/>
+				{ labelPosition === 'after' && labelText }
 			</div>
 		</>
 	);

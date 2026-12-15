@@ -34,3 +34,12 @@
 div.lamplighter-item {
 	cursor: default;
 }
+
+.lamplighter-dropdown {
+	display: block;
+}
+
+.lamplighter-dropdown__content {
+	width: 260px;
+	padding: 8px;
+}

@@ -231,18 +231,21 @@ function lamplighter_enqueue( $attributes ) {
 }
 
 /**
- * Gives the editor the palettes.
+ * Gives the editor the palettes, with the CSS for the preview.
  *
  * @param array $settings Editor settings.
  * @return array
  */
 function lamplighter_editor_settings( $settings ) {
 	foreach ( array( 'current' => array( 'title' => __( 'Current site colors', 'lamplighter' ) ) ) + lamplighter_get_palettes() as $id => $palette ) {
+		$state                     = lamplighter_get_state( $id );
 		$settings['lamplighter'][] = array(
 			'id'        => $id,
 			'title'     => $palette['title'],
 			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
-			'luminance' => lamplighter_get_state( $id )['luminance'],
+			'luminance' => $state['luminance'],
+			// For the preview in the editor.
+			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 		);
 	}
 	return $settings;

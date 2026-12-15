@@ -5,9 +5,10 @@
 		'wp-blocks',
 		'wp-components',
 		'wp-data',
+		'wp-element',
 		'wp-hooks',
 		'wp-i18n',
 		'wp-primitives'
 	),
-	'version' => '72dd0b3c88c86619fa7e'
+	'version' => 'a3f7e826ab4fc7de17a3'
 );
