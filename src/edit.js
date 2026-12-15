@@ -79,10 +79,17 @@ function getAutomatic( palettes, current ) {
  *
  * @param {Object}   props
  * @param {string[]} props.colors Colors.
+ * @param {boolean}  props.fill   Whether the stripes take the row's width.
  */
-function Swatches( { colors } ) {
+function Swatches( { colors, fill } ) {
 	return (
-		<span className="lamplighter-swatches" aria-hidden="true">
+		<span
+			className={
+				'lamplighter-swatches' +
+				( fill ? ' lamplighter-swatches--fill' : '' )
+			}
+			aria-hidden="true"
+		>
 			{ colors.slice( 0, 4 ).map( ( color, index ) => (
 				<span key={ index } style={ { background: color } } />
 			) ) }
@@ -93,19 +100,25 @@ function Swatches( { colors } ) {
 /**
  * A palette as a row in a bordered item group, as core lists them.
  *
- * @param {Object} props
- * @param {Object} props.palette Palette.
- * @param {string} props.title   Title to show instead of the palette's.
- * @param {Object} props.end     What goes at the end of the row.
+ * @param {Object}  props
+ * @param {Object}  props.palette Palette.
+ * @param {string}  props.title   Title to show instead of the palette's.
+ * @param {Object}  props.end     What goes at the end of the row.
+ * @param {boolean} props.fill    Stripes across the row, name for screen readers only.
  */
-function PaletteItem( { palette, title, end, ...props } ) {
+function PaletteItem( { palette, title, end, fill, ...props } ) {
+	const name = title ?? palette.title;
 	return (
 		<Item { ...props } className="lamplighter-item">
 			<HStack justify="flex-start">
-				<Swatches colors={ palette.colors } />
-				<FlexItem isBlock className="lamplighter-item__title">
-					{ title ?? palette.title }
-				</FlexItem>
+				<Swatches colors={ palette.colors } fill={ fill } />
+				{ fill ? (
+					<VisuallyHidden>{ name }</VisuallyHidden>
+				) : (
+					<FlexItem isBlock className="lamplighter-item__title">
+						{ name }
+					</FlexItem>
+				) }
 				{ end }
 			</HStack>
 		</Item>
@@ -325,6 +338,7 @@ export default function Edit( { attributes, setAttributes } ) {
 											rel="noreferrer"
 											palette={ current }
 											title={ currentName }
+											fill
 											end={
 												<>
 													<Icon icon={ external } />
@@ -341,6 +355,7 @@ export default function Edit( { attributes, setAttributes } ) {
 										<PaletteItem
 											palette={ current }
 											title={ currentName }
+											fill
 										/>
 									) }
 								</ItemGroup>

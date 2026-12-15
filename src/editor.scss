@@ -26,6 +26,11 @@
 	}
 }
 
+.lamplighter-swatches--fill {
+	flex: 1;
+	width: auto;
+}
+
 .lamplighter-item__title {
 	overflow: hidden;
 	text-overflow: ellipsis;
