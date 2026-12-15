@@ -1,0 +1,70 @@
+/**
+ * Lamplighter's pre-paint script, printed inline in <head>.
+ *
+ * Sets data-lamplighter="light" or "dark" on <html> before the page is drawn:
+ * the visitor's stored choice, or the system setting when the block follows
+ * it, or the site's default. The CSS is scoped to that attribute, so nothing
+ * else has to happen to switch the colors.
+ *
+ * window.lamplighter (get, set, toggle) is what the block's button calls.
+ * The choice is kept in localStorage, not a cookie, so cached pages are the
+ * same for everyone.
+ */
+( function ( config ) {
+	var root = document.documentElement;
+	var key = 'lamplighter';
+	var query = window.matchMedia( '(prefers-color-scheme: dark)' );
+
+	function stored() {
+		try {
+			var value = localStorage.getItem( key );
+			return value === 'light' || value === 'dark' ? value : null;
+		} catch ( e ) {
+			return null;
+		}
+	}
+
+	function apply( scheme ) {
+		root.setAttribute( 'data-lamplighter', scheme );
+		document.dispatchEvent( new CustomEvent( 'lamplighter', { detail: scheme } ) );
+	}
+
+	function initial() {
+		if ( stored() ) {
+			return stored();
+		}
+		if ( config.system ) {
+			return query.matches ? 'dark' : 'light';
+		}
+		return config.default;
+	}
+
+	apply( initial() );
+
+	// Follow the system while the visitor hasn't chosen.
+	query.addEventListener( 'change', function () {
+		apply( initial() );
+	} );
+
+	// Keep other tabs in step.
+	window.addEventListener( 'storage', function ( event ) {
+		if ( event.key === key ) {
+			apply( initial() );
+		}
+	} );
+
+	window.lamplighter = {
+		get: function () {
+			return root.getAttribute( 'data-lamplighter' );
+		},
+		set: function ( scheme ) {
+			try {
+				localStorage.setItem( key, scheme );
+			} catch ( e ) {}
+			apply( scheme );
+		},
+		toggle: function () {
+			this.set( this.get() === 'dark' ? 'light' : 'dark' );
+		},
+	};
+} )
