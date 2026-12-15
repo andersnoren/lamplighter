@@ -64,8 +64,14 @@
 			return root.getAttribute( 'data-lamplighter' );
 		},
 		set: function ( scheme ) {
+			// A choice that matches the system setting isn't kept, so the
+			// site goes back to following the system.
 			try {
-				localStorage.setItem( key, scheme );
+				if ( config.system && scheme === ( query.matches ? 'dark' : 'light' ) ) {
+					localStorage.removeItem( key );
+				} else {
+					localStorage.setItem( key, scheme );
+				}
 			} catch ( e ) {
 			}
 			apply( scheme );
