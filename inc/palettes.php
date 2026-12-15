@@ -207,6 +207,10 @@ function lamplighter_enqueue( $attributes ) {
 		function () use ( $config ) {
 			$other = $config['alternate']['scheme'];
 			$css   = lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
+			if ( $config['system'] ) {
+				// Follows the system before the script runs, or if it's delayed or blocked.
+				$css .= "@media (prefers-color-scheme:$other){" . lamplighter_get_css( $config['alternate'], ':root:not([data-lamplighter])' ) . '}';
+			}
 			echo '<style id="lamplighter-css">' . wp_strip_all_tags( $css ) . "</style>\n";
 			$args = wp_json_encode(
 				array(
@@ -214,8 +218,17 @@ function lamplighter_enqueue( $attributes ) {
 					'system'  => $config['system'],
 				)
 			);
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
-			wp_print_inline_script_tag( file_get_contents( __DIR__ . '/../assets/head.js' ) . "($args);", array( 'id' => 'lamplighter-js' ) );
+			wp_print_inline_script_tag(
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
+				file_get_contents( __DIR__ . '/../assets/head.js' ) . "($args);",
+				// Asks Cloudflare Rocket Loader, WP Rocket and LiteSpeed Cache not to delay it.
+				array(
+					'id'               => 'lamplighter-js',
+					'data-cfasync'     => 'false',
+					'nowprocket'       => true,
+					'data-no-optimize' => '1',
+				)
+			);
 		},
 		1
 	);
