@@ -35,6 +35,7 @@ import {
 	ToolbarButton,
 	ToolbarDropdownMenu,
 	ToolbarGroup,
+	Tooltip,
 	VisuallyHidden,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
@@ -501,28 +502,37 @@ export default function Edit( { attributes, setAttributes } ) {
 								</BaseControl.VisualLabel>
 								<ItemGroup isBordered isSeparated>
 									{ canEditStyles && ! inSiteEditor ? (
-										<PaletteItem
-											as="a"
-											href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
-											target="_blank"
-											rel="noreferrer"
-											palette={ current }
-											title={ currentName }
-											end={
-												<>
-													<Icon
-														icon={ arrowUpRight }
-														size={ 20 }
-													/>
-													<VisuallyHidden>
-														{ __(
-															'View in the Site Editor (opens in a new tab)',
-															'lamplighter'
-														) }
-													</VisuallyHidden>
-												</>
-											}
-										/>
+										<Tooltip
+											text={ __(
+												'View in the Site Editor',
+												'lamplighter'
+											) }
+										>
+											<PaletteItem
+												as="a"
+												href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
+												target="_blank"
+												rel="noreferrer"
+												palette={ current }
+												title={ currentName }
+												end={
+													<>
+														<Icon
+															icon={
+																arrowUpRight
+															}
+															size={ 20 }
+														/>
+														<VisuallyHidden>
+															{ __(
+																'(opens in a new tab)',
+																'lamplighter'
+															) }
+														</VisuallyHidden>
+													</>
+												}
+											/>
+										</Tooltip>
 									) : (
 										<PaletteItem
 											palette={ current }
