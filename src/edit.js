@@ -343,16 +343,17 @@ export default function Edit( { attributes, setAttributes } ) {
 	);
 	// As Media & Text's media position: the pressed button shows where the
 	// text is, and pressing it again removes the text. Before and after follow
-	// the reading direction, so the icons swap in right-to-left languages.
+	// the reading direction, so the icons swap in right-to-left languages. In
+	// the icons the block stands for our icon and the lines for the text.
 	const positions = [
 		{
 			value: 'before',
-			icon: isRTL() ? pullRight : pullLeft,
+			icon: isRTL() ? pullLeft : pullRight,
 			title: __( 'Text before the icon', 'lamplighter' ),
 		},
 		{
 			value: 'after',
-			icon: isRTL() ? pullLeft : pullRight,
+			icon: isRTL() ? pullRight : pullLeft,
 			title: __( 'Text after the icon', 'lamplighter' ),
 		},
 	];
