@@ -40,7 +40,6 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
-	__experimentalText as Text,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
@@ -504,7 +503,7 @@ export default function Edit( { attributes, setAttributes } ) {
 										{ __( 'Site palette', 'lamplighter' ) }
 									</BaseControl.VisualLabel>
 									<ItemGroup isBordered isSeparated>
-										{ canEditStyles && ! inSiteEditor ? (
+										{ canEditStyles && ! inSiteEditor && (
 											<Tooltip
 												text={ __(
 													'View in the Site Editor',
@@ -536,21 +535,15 @@ export default function Edit( { attributes, setAttributes } ) {
 													}
 												/>
 											</Tooltip>
-										) : (
+										) }
+										{ ( ! canEditStyles ||
+											inSiteEditor ) && (
 											<PaletteItem
 												palette={ current }
 												title={ currentName }
 											/>
 										) }
 									</ItemGroup>
-									{ canEditStyles && inSiteEditor && (
-										<Text variant="muted" as="p">
-											{ __(
-												'Edit them under Styles → Colors.',
-												'lamplighter'
-											) }
-										</Text>
-									) }
 								</fieldset>
 								<fieldset className="lamplighter-group">
 									<BaseControl.VisualLabel as="legend">
