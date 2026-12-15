@@ -63,7 +63,10 @@
     "spacing": {
       "margin": true,
       "padding": true,
-      "blockGap": true
+      "blockGap": true,
+      "__experimentalSkipSerialization": [
+        "padding"
+      ]
     },
     "__experimentalBorder": {
       "color": true,
@@ -75,7 +78,8 @@
         "radius": true,
         "style": true,
         "width": true
-      }
+      },
+      "__experimentalSkipSerialization": true
     }
   },
   "editorScript": "file:./index.js",

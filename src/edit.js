@@ -4,7 +4,16 @@
  * preview), the system option and the text label.
  */
 import { __ } from '@wordpress/i18n';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	useBlockProps,
+	// Core's Button block uses these to put border and padding on its inner
+	// element.
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalUseBorderProps as useBorderProps,
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
+} from '@wordpress/block-editor';
 import { useCallback, useEffect, useState } from '@wordpress/element';
 // The experimental components are the ones core's own sidebars use (ToolsPanel
 // for block settings, ItemGroup and ZStack for Styles → Colors → Palette), so
@@ -239,11 +248,17 @@ export default function Edit( { attributes, setAttributes } ) {
 			setCanvas( node.ownerDocument );
 		}
 	}, [] );
-	const blockProps = useBlockProps( {
-		ref: canvasRef,
-		className: isDark ? 'is-dark' : undefined,
-		style: { gap: toCSS( style?.spacing?.blockGap ) },
-	} );
+	const blockProps = useBlockProps( { ref: canvasRef } );
+	const borderProps = useBorderProps( attributes );
+	const spacingStyle = getSpacingClassesAndStyles( attributes ).style ?? {};
+	const buttonStyle = {
+		...borderProps.style,
+		gap: toCSS( style?.spacing?.blockGap ),
+	};
+	// Only the padding: the margin stays on the wrapper.
+	Object.keys( spacingStyle )
+		.filter( ( key ) => key.startsWith( 'padding' ) )
+		.forEach( ( key ) => ( buttonStyle[ key ] = spacingStyle[ key ] ) );
 
 	if ( ! current || ! choices.length ) {
 		return (
@@ -452,12 +467,23 @@ export default function Edit( { attributes, setAttributes } ) {
 				</ToolsPanel>
 			</InspectorControls>
 			<div { ...blockProps }>
-				{ labelPosition === 'before' && labelText }
 				<span
-					className="wp-block-lamplighter-dark-mode-toggle__icon"
-					aria-hidden="true"
-				/>
-				{ labelPosition === 'after' && labelText }
+					className={ [
+						'wp-block-lamplighter-dark-mode-toggle__button',
+						borderProps.className,
+						isDark && 'is-dark',
+					]
+						.filter( Boolean )
+						.join( ' ' ) }
+					style={ buttonStyle }
+				>
+					{ labelPosition === 'before' && labelText }
+					<span
+						className="wp-block-lamplighter-dark-mode-toggle__icon"
+						aria-hidden="true"
+					/>
+					{ labelPosition === 'after' && labelText }
+				</span>
 			</div>
 		</>
 	);
