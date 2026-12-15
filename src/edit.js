@@ -459,7 +459,10 @@ export default function Edit( { attributes, setAttributes } ) {
 						</VStack>
 					</ToolsPanelItem>
 					<ToolsPanelItem
-						label={ __( 'Follow system setting', 'lamplighter' ) }
+						label={ __(
+							'Visitor’s light or dark mode',
+							'lamplighter'
+						) }
 						hasValue={ () => ! followSystem }
 						onDeselect={ () =>
 							setAttributes( { followSystem: true } )
@@ -468,7 +471,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					>
 						<ToggleControl
 							label={ __(
-								'Follow the visitor’s system setting',
+								'Match the visitor’s light or dark mode',
 								'lamplighter'
 							) }
 							checked={ followSystem }
