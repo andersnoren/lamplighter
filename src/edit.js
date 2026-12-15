@@ -22,6 +22,8 @@ import {
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	__experimentalText as Text,
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
@@ -106,7 +108,7 @@ function PaletteItem( { palette, title, end, onClick, pressed, href } ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { alternatePalette, followSystem, label } = attributes;
+	const { alternatePalette, followSystem, label, labelPosition } = attributes;
 	const blockProps = useBlockProps();
 	// The palettes come from PHP through the editor settings (core/editor,
 	// since the block editor store only keeps the settings it knows).
@@ -159,14 +161,22 @@ export default function Edit( { attributes, setAttributes } ) {
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 
+	// Without a choice, the automatic pick shows as selected and follows the
+	// site's colors; resetting the panel item goes back to it.
 	const isAutomatic = ! find( alternatePalette );
 	const choices = palettes.filter( ( palette ) => palette.id !== 'current' );
 	const resetAll = () =>
 		setAttributes( {
 			alternatePalette: '',
 			followSystem: true,
-			label: '',
+			labelPosition: 'none',
 		} );
+
+	const labelText = label.trim() && (
+		<span className="wp-block-lamplighter-dark-mode-toggle__label">
+			{ label }
+		</span>
+	);
 
 	return (
 		<>
@@ -229,54 +239,29 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								<VStack spacing={ 3 }>
-									<ToggleControl
-										label={ __(
-											'Choose automatically',
-											'lamplighter'
-										) }
-										checked={ isAutomatic }
-										onChange={ ( value ) =>
-											setAttributes( {
-												alternatePalette: value
-													? ''
-													: automatic.id,
-											} )
-										}
-										__nextHasNoMarginBottom
-									/>
-									<ItemGroup isBordered isSeparated>
-										{ ( isAutomatic
-											? [ automatic ]
-											: choices
-										).map( ( palette ) => (
-											<PaletteItem
-												key={ palette.id }
-												palette={ palette }
-												pressed={
-													palette.id ===
-													alternateItem.id
-												}
-												onClick={
-													isAutomatic
-														? undefined
-														: () =>
-																setAttributes( {
-																	alternatePalette:
-																		palette.id,
-																} )
-												}
-												end={
-													! isAutomatic &&
-													palette.id ===
-														alternateItem.id && (
-														<Icon icon={ check } />
-													)
-												}
-											/>
-										) ) }
-									</ItemGroup>
-								</VStack>
+								<ItemGroup isBordered isSeparated>
+									{ choices.map( ( palette ) => (
+										<PaletteItem
+											key={ palette.id }
+											palette={ palette }
+											pressed={
+												palette.id === alternateItem.id
+											}
+											onClick={ () =>
+												setAttributes( {
+													alternatePalette:
+														palette.id,
+												} )
+											}
+											end={
+												palette.id ===
+													alternateItem.id && (
+													<Icon icon={ check } />
+												)
+											}
+										/>
+									) ) }
+								</ItemGroup>
 							</fieldset>
 						</VStack>
 					</ToolsPanelItem>
@@ -294,7 +279,7 @@ export default function Edit( { attributes, setAttributes } ) {
 								'lamplighter'
 							) }
 							help={ __(
-								'Shows dark colors to visitors whose device is set to dark mode, until they use the toggle.',
+								'Matches the visitor’s device until they use the toggle.',
 								'lamplighter'
 							) }
 							checked={ followSystem }
@@ -306,22 +291,62 @@ export default function Edit( { attributes, setAttributes } ) {
 					</ToolsPanelItem>
 					<ToolsPanelItem
 						label={ __( 'Label', 'lamplighter' ) }
-						hasValue={ () => !! label }
-						onDeselect={ () => setAttributes( { label: '' } ) }
+						hasValue={ () => labelPosition !== 'none' }
+						onDeselect={ () =>
+							setAttributes( { labelPosition: 'none' } )
+						}
+						isShownByDefault
 					>
-						<TextControl
-							label={ __( 'Label', 'lamplighter' ) }
-							help={ __(
-								'Text next to the icon. Without it, the button is icon only.',
-								'lamplighter'
+						<VStack spacing={ 3 }>
+							<ToggleGroupControl
+								label={ __( 'Label', 'lamplighter' ) }
+								help={ __(
+									'Text before or after the icon, in the reading direction of the site’s language.',
+									'lamplighter'
+								) }
+								value={ labelPosition }
+								onChange={ ( value ) =>
+									setAttributes( {
+										labelPosition: value,
+										// A starting text for the first time.
+										label:
+											value !== 'none' && ! label.trim()
+												? __(
+														'Dark mode',
+														'lamplighter'
+													)
+												: label,
+									} )
+								}
+								isBlock
+								__next40pxDefaultSize
+								__nextHasNoMarginBottom
+							>
+								<ToggleGroupControlOption
+									value="none"
+									label={ __( 'None', 'lamplighter' ) }
+								/>
+								<ToggleGroupControlOption
+									value="before"
+									label={ __( 'Before', 'lamplighter' ) }
+								/>
+								<ToggleGroupControlOption
+									value="after"
+									label={ __( 'After', 'lamplighter' ) }
+								/>
+							</ToggleGroupControl>
+							{ labelPosition !== 'none' && (
+								<TextControl
+									label={ __( 'Label text', 'lamplighter' ) }
+									value={ label }
+									onChange={ ( value ) =>
+										setAttributes( { label: value } )
+									}
+									__next40pxDefaultSize
+									__nextHasNoMarginBottom
+								/>
 							) }
-							value={ label }
-							onChange={ ( value ) =>
-								setAttributes( { label: value } )
-							}
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-						/>
+						</VStack>
 					</ToolsPanelItem>
 				</ToolsPanel>
 			</InspectorControls>
@@ -332,15 +357,12 @@ export default function Edit( { attributes, setAttributes } ) {
 						( currentIsDark ? ' is-dark' : '' )
 					}
 				>
+					{ labelPosition === 'before' && labelText }
 					<span
 						className="wp-block-lamplighter-dark-mode-toggle__icon"
 						aria-hidden="true"
 					/>
-					{ label && (
-						<span className="wp-block-lamplighter-dark-mode-toggle__label">
-							{ label }
-						</span>
-					) }
+					{ labelPosition === 'after' && labelText }
 				</span>
 			</div>
 		</>

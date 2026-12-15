@@ -27,6 +27,15 @@
     "label": {
       "type": "string",
       "default": ""
+    },
+    "labelPosition": {
+      "type": "string",
+      "enum": [
+        "none",
+        "before",
+        "after"
+      ],
+      "default": "none"
     }
   },
   "supports": {
