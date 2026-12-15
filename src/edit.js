@@ -314,7 +314,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						<VStack spacing={ 4 }>
 							<fieldset className="lamplighter-group">
 								<BaseControl.VisualLabel as="legend">
-									{ __( 'Current colors', 'lamplighter' ) }
+									{ __( 'Default colors', 'lamplighter' ) }
 								</BaseControl.VisualLabel>
 								<ItemGroup isBordered isSeparated>
 									{ canEditStyles && ! inSiteEditor ? (
