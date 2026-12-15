@@ -45,7 +45,7 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check } from '@wordpress/icons';
 
 /**
@@ -194,35 +194,53 @@ function toCSS( value ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const {
-		alternatePalette,
-		alternateLabel,
-		followSystem,
-		label,
-		labelPosition,
-		style,
-	} = attributes;
+	const { alternateLabel, label, labelPosition, style } = attributes;
 	const [ preview, setPreview ] = useState( false );
 	const [ canvas, setCanvas ] = useState();
 
 	// The palettes come from PHP through the editor settings (core/editor,
 	// since the block editor store only keeps the settings it knows).
-	const { all, canEditStyles } = useSelect( ( select ) => {
-		const core = select( 'core' );
-		const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
-		return {
-			all:
-				select( 'core/editor' )?.getEditorSettings?.().lamplighter ??
-				[],
-			canEditStyles:
-				!! stylesId &&
-				!! core.canUser( 'update', {
-					kind: 'root',
-					name: 'globalStyles',
-					id: stylesId,
-				} ),
-		};
-	}, [] );
+	// The palette to switch to and the follow setting are site-wide (a site
+	// setting, as the Site Title block edits the title), so every toggle
+	// agrees. Saved with the editor's Save button; administrators only.
+	const { all, canEditStyles, canManage, options } = useSelect(
+		( select ) => {
+			const core = select( 'core' );
+			const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
+			const editorSettings =
+				select( 'core/editor' )?.getEditorSettings?.() ?? {};
+			const manage = !! core.canUser( 'update', {
+				kind: 'root',
+				name: 'site',
+			} );
+			return {
+				all: editorSettings.lamplighter ?? [],
+				canManage: manage,
+				options: {
+					alternate: '',
+					system: true,
+					...editorSettings.lamplighterOptions,
+					...( manage &&
+						core.getEditedEntityRecord( 'root', 'site' )
+							?.lamplighter ),
+				},
+				canEditStyles:
+					!! stylesId &&
+					!! core.canUser( 'update', {
+						kind: 'root',
+						name: 'globalStyles',
+						id: stylesId,
+					} ),
+			};
+		},
+		[]
+	);
+	const { editEntityRecord } = useDispatch( 'core' );
+	const setOptions = ( changes ) =>
+		editEntityRecord( 'root', 'site', undefined, {
+			lamplighter: { ...options, ...changes },
+		} );
+	const { alternate: alternatePalette, system: followSystem } = options;
 
 	const current = all.find( ( palette ) => palette.id === 'current' );
 	const sameAsCurrent = ( palette ) =>
@@ -295,11 +313,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	const currentName =
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
-	const resetAll = () =>
-		setAttributes( {
-			alternatePalette: '',
-			followSystem: true,
-		} );
+	const resetAll = () => setOptions( { alternate: '', system: true } );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
 	// first text shows there too (as the placeholder).
@@ -386,9 +400,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					<ToolsPanelItem
 						label={ __( 'Colors', 'lamplighter' ) }
 						hasValue={ () => !! alternatePalette }
-						onDeselect={ () =>
-							setAttributes( { alternatePalette: '' } )
-						}
+						onDeselect={ () => setOptions( { alternate: '' } ) }
 						isShownByDefault
 					>
 						<VStack spacing={ 4 }>
@@ -443,14 +455,12 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								{ choices.length > 1 ? (
+								{ canManage && choices.length > 1 ? (
 									<PaletteDropdown
 										options={ choices }
 										value={ alternateItem }
 										onChange={ ( id ) =>
-											setAttributes( {
-												alternatePalette: id,
-											} )
+											setOptions( { alternate: id } )
 										}
 									/>
 								) : (
@@ -469,9 +479,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							'lamplighter'
 						) }
 						hasValue={ () => ! followSystem }
-						onDeselect={ () =>
-							setAttributes( { followSystem: true } )
-						}
+						onDeselect={ () => setOptions( { system: true } ) }
 						isShownByDefault
 					>
 						<ToggleControl
@@ -481,11 +489,23 @@ export default function Edit( { attributes, setAttributes } ) {
 							) }
 							checked={ followSystem }
 							onChange={ ( value ) =>
-								setAttributes( { followSystem: value } )
+								setOptions( { system: value } )
 							}
+							disabled={ ! canManage }
 							__nextHasNoMarginBottom
 						/>
 					</ToolsPanelItem>
+					<Text variant="muted" as="p" className="lamplighter-note">
+						{ canManage
+							? __(
+									'These apply to every toggle on the site.',
+									'lamplighter'
+								)
+							: __(
+									'These apply to every toggle on the site. Only administrators can change them.',
+									'lamplighter'
+								) }
+					</Text>
 				</ToolsPanel>
 			</InspectorControls>
 			<div { ...blockProps }>

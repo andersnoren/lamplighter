@@ -51,3 +51,9 @@ div.lamplighter-item {
 		min-height: 40px;
 	}
 }
+
+// Spans the Settings panel's grid, as its items do.
+.lamplighter-note {
+	grid-column: 1 / -1;
+	margin: 0;
+}

@@ -127,12 +127,12 @@ function lamplighter_get_state( $id ) {
  * “dark”. The automatic alternate is the theme's own colors if on the other
  * side of light and dark, else the most different.
  *
- * @param array $attributes Block attributes.
  * @return array|null
  */
-function lamplighter_get_config( $attributes ) {
+function lamplighter_get_config() {
+	$options   = lamplighter_get_options();
 	$default   = lamplighter_get_state( 'current' );
-	$alternate = empty( $attributes['alternatePalette'] ) ? null : lamplighter_get_state( $attributes['alternatePalette'] );
+	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
 	$best      = -1;
 	foreach ( $alternate || ! $default ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
@@ -152,7 +152,7 @@ function lamplighter_get_config( $attributes ) {
 	return array(
 		'default'   => $default,
 		'alternate' => $alternate,
-		'system'    => ! empty( $attributes['followSystem'] ),
+		'system'    => $options['system'],
 	);
 }
 
@@ -187,13 +187,12 @@ function lamplighter_get_css( $state, $scope ) {
 /**
  * Adds the CSS and pre-paint script; the block renders before wp_head.
  *
- * @param array $attributes Block attributes.
  * @return string The default state ('light' or 'dark'), or '' if the toggle
  *                can't work on this page.
  */
-function lamplighter_enqueue( $attributes ) {
+function lamplighter_enqueue() {
 	static $done = '';
-	$config      = $done || did_action( 'wp_head' ) ? null : lamplighter_get_config( $attributes );
+	$config      = $done || did_action( 'wp_head' ) ? null : lamplighter_get_config();
 	if ( ! $config ) {
 		return $done;
 	}
@@ -249,5 +248,51 @@ function lamplighter_editor_settings( $settings ) {
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 		);
 	}
+	// For users who can't read the site settings through the REST API.
+	$settings['lamplighterOptions'] = lamplighter_get_options();
 	return $settings;
+}
+
+/**
+ * Registers the site-wide settings, edited in the block's sidebar through the
+ * REST API: the palette to switch to ('' for the automatic pick) and whether
+ * to follow the visitor's light or dark mode.
+ */
+function lamplighter_register_setting() {
+	register_setting(
+		'lamplighter',
+		'lamplighter',
+		array(
+			'type'         => 'object',
+			// Shown in the editor's save panel.
+			'label'        => __( 'Dark mode toggle', 'lamplighter' ),
+			'default'      => array(
+				'alternate' => '',
+				'system'    => true,
+			),
+			'show_in_rest' => array(
+				'schema' => array(
+					'type'                 => 'object',
+					'properties'           => array(
+						'alternate' => array( 'type' => 'string' ),
+						'system'    => array( 'type' => 'boolean' ),
+					),
+					'additionalProperties' => false,
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Returns the site-wide settings with their defaults.
+ *
+ * @return array
+ */
+function lamplighter_get_options() {
+	$options = (array) get_option( 'lamplighter', array() );
+	return array(
+		'alternate' => sanitize_key( $options['alternate'] ?? '' ),
+		'system'    => (bool) ( $options['system'] ?? true ),
+	);
 }

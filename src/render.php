@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$lamplighter_default = lamplighter_enqueue( $attributes );
+$lamplighter_default = lamplighter_enqueue();
 if ( $lamplighter_default ) {
 	$lamplighter_style    = $attributes['style'] ?? array();
 	$lamplighter_position = $attributes['labelPosition'];
