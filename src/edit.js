@@ -22,15 +22,14 @@ import { useCallback, useEffect, useState } from '@wordpress/element';
 import {
 	BaseControl,
 	Dropdown,
+	ExternalLink,
 	FlexItem,
-	Icon,
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
 	Placeholder,
 	TextControl,
 	ToggleControl,
-	VisuallyHidden,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
@@ -43,7 +42,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
-import { check, external } from '@wordpress/icons';
+import { check } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -80,15 +79,20 @@ function getAutomatic( palettes, current ) {
  * @param {Object}   props
  * @param {string[]} props.colors Colors.
  * @param {boolean}  props.fill   Whether the stripes take the row's width.
+ * @param {string}   props.label  Name for screen readers; without it the
+ *                                stripes are hidden from them.
  */
-function Swatches( { colors, fill } ) {
+function Swatches( { colors, fill, label } ) {
+	const a11y = label
+		? { role: 'img', 'aria-label': label }
+		: { 'aria-hidden': true };
 	return (
 		<span
 			className={
 				'lamplighter-swatches' +
 				( fill ? ' lamplighter-swatches--fill' : '' )
 			}
-			aria-hidden="true"
+			{ ...a11y }
 		>
 			{ colors.slice( 0, 4 ).map( ( color, index ) => (
 				<span key={ index } style={ { background: color } } />
@@ -100,25 +104,19 @@ function Swatches( { colors, fill } ) {
 /**
  * A palette as a row in a bordered item group, as core lists them.
  *
- * @param {Object}  props
- * @param {Object}  props.palette Palette.
- * @param {string}  props.title   Title to show instead of the palette's.
- * @param {Object}  props.end     What goes at the end of the row.
- * @param {boolean} props.fill    Stripes across the row, name for screen readers only.
+ * @param {Object} props
+ * @param {Object} props.palette Palette.
+ * @param {string} props.title   Title to show instead of the palette's.
+ * @param {Object} props.end     What goes at the end of the row.
  */
-function PaletteItem( { palette, title, end, fill, ...props } ) {
-	const name = title ?? palette.title;
+function PaletteItem( { palette, title, end, ...props } ) {
 	return (
 		<Item { ...props } className="lamplighter-item">
 			<HStack justify="flex-start">
-				<Swatches colors={ palette.colors } fill={ fill } />
-				{ fill ? (
-					<VisuallyHidden>{ name }</VisuallyHidden>
-				) : (
-					<FlexItem isBlock className="lamplighter-item__title">
-						{ name }
-					</FlexItem>
-				) }
+				<Swatches colors={ palette.colors } />
+				<FlexItem isBlock className="lamplighter-item__title">
+					{ title ?? palette.title }
+				</FlexItem>
 				{ end }
 			</HStack>
 		</Item>
@@ -329,40 +327,23 @@ export default function Edit( { attributes, setAttributes } ) {
 								<BaseControl.VisualLabel as="legend">
 									{ __( 'Default colors', 'lamplighter' ) }
 								</BaseControl.VisualLabel>
-								<ItemGroup isBordered isSeparated>
-									{ canEditStyles && ! inSiteEditor ? (
-										<PaletteItem
-											as="a"
-											href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
-											target="_blank"
-											rel="noreferrer"
-											palette={ current }
-											title={ currentName }
-											fill
-											end={
-												<>
-													<Icon icon={ external } />
-													<VisuallyHidden>
-														{ __(
-															'Change in the Site Editor (opens in a new tab)',
-															'lamplighter'
-														) }
-													</VisuallyHidden>
-												</>
-											}
-										/>
-									) : (
-										<PaletteItem
-											palette={ current }
-											title={ currentName }
-											fill
-										/>
-									) }
-								</ItemGroup>
+								<Swatches
+									colors={ current.colors }
+									label={ currentName }
+									fill
+								/>
+								{ canEditStyles && ! inSiteEditor && (
+									<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
+										{ __(
+											'Edit in the Site Editor',
+											'lamplighter'
+										) }
+									</ExternalLink>
+								) }
 								{ canEditStyles && inSiteEditor && (
 									<Text variant="muted" as="p">
 										{ __(
-											'Change them under Styles → Colors.',
+											'Edit them under Styles → Colors.',
 											'lamplighter'
 										) }
 									</Text>
