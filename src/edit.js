@@ -1,12 +1,14 @@
 /**
  * The block in the editor: the button as visitors first see it, and the
- * sidebar with the two palettes, the system option and the label.
+ * sidebar with the site's current colors, the colors to switch to, the
+ * system option and the label.
  */
 import { __, sprintf } from '@wordpress/i18n';
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import {
 	Button,
 	ColorIndicator,
+	ExternalLink,
 	Notice,
 	PanelBody,
 	Placeholder,
@@ -23,17 +25,17 @@ const MIN_DIFFERENCE = 0.25;
  * default if it's on the other side of light and dark, else the palette that
  * differs most. Mirrors lamplighter_get_config().
  *
- * @param {Object[]} palettes    Palettes from the editor settings.
- * @param {Object}   defaultItem The default palette.
+ * @param {Object[]} palettes Palettes from the editor settings.
+ * @param {Object}   current  The site's current colors.
  * @return {Object|undefined} The palette.
  */
-function getAutomatic( palettes, defaultItem ) {
+function getAutomatic( palettes, current ) {
 	let best;
 	let bestDiff = -1;
 	palettes
 		.filter( ( palette ) => palette.id !== 'current' )
 		.forEach( ( palette ) => {
-			let diff = Math.abs( palette.luminance - defaultItem.luminance );
+			let diff = Math.abs( palette.luminance - current.luminance );
 			if ( palette.id === 'default' && diff >= 0.5 ) {
 				diff = 2;
 			}
@@ -78,24 +80,37 @@ function PalettePicker( { legend, options, value, onChange } ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { defaultPalette, alternatePalette, followSystem, label } =
-		attributes;
+	const { alternatePalette, followSystem, label } = attributes;
 	const blockProps = useBlockProps();
 	// The palettes come from PHP through the editor settings (core/editor,
 	// since the block editor store only keeps the settings it knows).
-	const palettes = useSelect( ( select ) => {
-		const all =
-			select( 'core/editor' )?.getEditorSettings?.().lamplighter ?? [];
-		const current = all.find( ( palette ) => palette.id === 'current' );
-		// Hide the theme's own colors while they're also the site's colors.
-		return all.filter(
-			( palette ) =>
-				palette.id !== 'default' ||
-				palette.colors.join() !== current?.colors.join()
-		);
+	const { all, canEditStyles } = useSelect( ( select ) => {
+		const core = select( 'core' );
+		const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
+		return {
+			all:
+				select( 'core/editor' )?.getEditorSettings?.().lamplighter ??
+				[],
+			canEditStyles:
+				!! stylesId &&
+				!! core.canUser( 'update', {
+					kind: 'root',
+					name: 'globalStyles',
+					id: stylesId,
+				} ),
+		};
 	}, [] );
 
-	if ( palettes.length < 2 ) {
+	const current = all.find( ( palette ) => palette.id === 'current' );
+	const sameAsCurrent = ( palette ) =>
+		palette.id !== 'current' &&
+		palette.colors.join() === current?.colors.join();
+	// The theme's own colors are no alternate while they're the site's colors.
+	const palettes = all.filter(
+		( palette ) => palette.id !== 'default' || ! sameAsCurrent( palette )
+	);
+
+	if ( ! current || palettes.length < 2 ) {
 		return (
 			<div { ...blockProps }>
 				<Placeholder
@@ -111,13 +126,13 @@ export default function Edit( { attributes, setAttributes } ) {
 	}
 
 	const find = ( id ) => palettes.find( ( palette ) => palette.id === id );
-	const defaultItem = find( defaultPalette ) ?? find( 'current' );
-	const automatic = getAutomatic( palettes, defaultItem );
+	const automatic = getAutomatic( palettes, current );
 	const alternateItem = find( alternatePalette ) ?? automatic;
-	const defaultIsDark = alternateItem.luminance > defaultItem.luminance;
-	const difference = Math.abs(
-		alternateItem.luminance - defaultItem.luminance
-	);
+	const currentIsDark = alternateItem.luminance > current.luminance;
+	const difference = Math.abs( alternateItem.luminance - current.luminance );
+	const currentName =
+		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
+	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 
 	const alternateOptions = [
 		{
@@ -136,6 +151,31 @@ export default function Edit( { attributes, setAttributes } ) {
 		<>
 			<InspectorControls>
 				<PanelBody title={ __( 'Colors', 'lamplighter' ) }>
+					<div className="lamplighter-current">
+						<p className="lamplighter-picker__legend">
+							{ __( 'Current colors', 'lamplighter' ) }
+						</p>
+						<p className="lamplighter-current__palette">
+							<Swatches colors={ current.colors } />
+							{ currentName }
+						</p>
+						{ canEditStyles && ! inSiteEditor && (
+							<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
+								{ __(
+									'Change in the Site Editor',
+									'lamplighter'
+								) }
+							</ExternalLink>
+						) }
+						{ canEditStyles && inSiteEditor && (
+							<p className="lamplighter-current__note">
+								{ __(
+									'Change them under Styles → Colors.',
+									'lamplighter'
+								) }
+							</p>
+						) }
+					</div>
 					{ difference < MIN_DIFFERENCE && (
 						<Notice
 							status="warning"
@@ -148,14 +188,6 @@ export default function Edit( { attributes, setAttributes } ) {
 							) }
 						</Notice>
 					) }
-					<PalettePicker
-						legend={ __( 'Default colors', 'lamplighter' ) }
-						options={ palettes }
-						value={ defaultItem.id }
-						onChange={ ( id ) =>
-							setAttributes( { defaultPalette: id } )
-						}
-					/>
 					<PalettePicker
 						legend={ __( 'Colors to switch to', 'lamplighter' ) }
 						options={ alternateOptions }
@@ -202,7 +234,7 @@ export default function Edit( { attributes, setAttributes } ) {
 				<span
 					className={
 						'wp-block-lamplighter-dark-mode-toggle__button' +
-						( defaultIsDark ? ' is-dark' : '' )
+						( currentIsDark ? ' is-dark' : '' )
 					}
 				>
 					<span

@@ -7,13 +7,15 @@
 	"category": "theme",
 	"icon": "lightbulb",
 	"description": "Lets visitors switch between your theme’s light and dark colors.",
-	"keywords": [ "dark mode", "light mode", "color scheme", "night", "toggle" ],
+	"keywords": [
+		"dark mode",
+		"light mode",
+		"color scheme",
+		"night",
+		"toggle"
+	],
 	"textdomain": "lamplighter",
 	"attributes": {
-		"defaultPalette": {
-			"type": "string",
-			"default": "current"
-		},
 		"alternatePalette": {
 			"type": "string",
 			"default": ""

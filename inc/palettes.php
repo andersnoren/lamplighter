@@ -123,14 +123,15 @@ function lamplighter_get_state( $id ) {
 }
 
 /**
- * Returns the two states, the darker named “dark”. The automatic alternate
- * is the theme's own colors if on the other side, else the most different.
+ * Returns the site's current colors and the alternate, the darker named
+ * “dark”. The automatic alternate is the theme's own colors if on the other
+ * side of light and dark, else the most different.
  *
  * @param array $attributes Block attributes.
  * @return array|null
  */
 function lamplighter_get_config( $attributes ) {
-	$default   = lamplighter_get_state( $attributes['defaultPalette'] ?? '' ) ?? lamplighter_get_state( 'current' );
+	$default   = lamplighter_get_state( 'current' );
 	$alternate = empty( $attributes['alternatePalette'] ) ? null : lamplighter_get_state( $attributes['alternatePalette'] );
 	$best      = -1;
 	foreach ( $alternate || ! $default ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {

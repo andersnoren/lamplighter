@@ -16,10 +16,6 @@
   ],
   "textdomain": "lamplighter",
   "attributes": {
-    "defaultPalette": {
-      "type": "string",
-      "default": "current"
-    },
     "alternatePalette": {
       "type": "string",
       "default": ""

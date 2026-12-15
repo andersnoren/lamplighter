@@ -49,3 +49,21 @@
 .lamplighter-notice {
 	margin: 0 0 16px;
 }
+
+.lamplighter-current {
+	margin-bottom: 16px;
+
+	p {
+		margin: 0 0 8px;
+	}
+}
+
+.lamplighter-current__palette {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.lamplighter-current__note {
+	color: #757575;
+}
