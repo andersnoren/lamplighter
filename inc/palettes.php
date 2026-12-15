@@ -1,10 +1,8 @@
 <?php
 /**
- * The engine: reads the theme's color palettes and prints the CSS and the
- * pre-paint script that switch between two of them.
- *
- * A palette is `current` (the site's colors now, Global Styles included) or
- * the slug of a theme style variation.
+ * The engine: reads the theme's palettes and adds the CSS and the pre-paint
+ * script that switch between two of them. A palette is `current` (the site's
+ * colors now, Global Styles included) or a style variation's slug.
  *
  * @package Lamplighter
  */
@@ -12,11 +10,10 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Keeps the keys named `color` at any depth, as the Site Editor does, so
- * color-only files and full style variations count alike. Duotone is left
- * out: its variables point to SVG filters only core prints.
+ * Keeps the keys named `color` at any depth, as the Site Editor does. Drops
+ * duotone, whose variables point to SVG filters only core prints.
  *
- * @param array $data Theme.json data, or part of it.
+ * @param array $data Theme.json data.
  * @return array
  */
 function lamplighter_extract_colors( $data ) {
@@ -32,9 +29,9 @@ function lamplighter_extract_colors( $data ) {
 }
 
 /**
- * Returns the theme's palettes without duplicates.
+ * Returns the theme's palettes, keyed by slug, without duplicates.
  *
- * @return array Keyed by slug: `title` and `data` (color keys only).
+ * @return array
  */
 function lamplighter_get_palettes() {
 	static $palettes = null;
@@ -42,11 +39,21 @@ function lamplighter_get_palettes() {
 		return $palettes;
 	}
 	$palettes = array();
-	foreach ( WP_Theme_JSON_Resolver::get_style_variations() as $variation ) {
-		$data = lamplighter_extract_colors( array_intersect_key( $variation, array( 'settings' => 0, 'styles' => 0 ) ) );
-		// Block-level palettes print outside :root, where they can't be scoped.
+	// The theme's own colors come first, as in the Site Editor.
+	$theme = WP_Theme_JSON_Resolver::get_theme_data( array(), array( 'with_supports' => false ) )->get_raw_data();
+	$theme = array(
+		'slug'  => 'default',
+		'title' => __( 'Theme default', 'lamplighter' ),
+	) + $theme;
+	foreach ( array_merge( array( $theme ), WP_Theme_JSON_Resolver::get_style_variations() ) as $variation ) {
+		$data = lamplighter_extract_colors(
+			array(
+				'settings' => $variation['settings'] ?? array(),
+				'styles'   => $variation['styles'] ?? array(),
+			)
+		);
+		// Block palettes print outside :root, so they can't be scoped.
 		unset( $data['settings']['blocks'] );
-		// Core keys presets by origin; turn them back into lists.
 		foreach ( array( 'palette', 'gradients' ) as $preset ) {
 			if ( isset( $data['settings']['color'][ $preset ]['theme'] ) ) {
 				$data['settings']['color'][ $preset ] = $data['settings']['color'][ $preset ]['theme'];
@@ -69,15 +76,15 @@ function lamplighter_get_palettes() {
 }
 
 /**
- * Returns the relative luminance (0–1) of a color, following preset
- * references into the palette. Values it can't read give null.
+ * Returns a color's relative luminance (0–1), following preset references.
  *
- * @param string $value   A color value from theme.json.
- * @param array  $palette Colors keyed by slug.
- * @return float|null
+ * @param string $value   Color value.
+ * @param array  $palette Colors by slug.
+ * @return float|null Null if it can't be read.
  */
 function lamplighter_luminance( $value, $palette ) {
-	for ( $i = 0; $i < 3 && is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ); $i++ ) {
+	$i = 0;
+	while ( $i++ < 3 && is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ) {
 		$value = $palette[ $m[1] ] ?? null;
 	}
 	if ( ! is_string( $value ) || ! preg_match( '/^#([0-9a-f]{3,8})$/i', trim( $value ), $m ) ) {
@@ -93,10 +100,10 @@ function lamplighter_luminance( $value, $palette ) {
 }
 
 /**
- * Describes one palette: its data and its background's luminance.
+ * Returns a palette's data and its background's luminance.
  *
- * @param string $id `current` or a palette slug.
- * @return array|null Null if the palette doesn't exist.
+ * @param string $id `current` or a slug.
+ * @return array|null
  */
 function lamplighter_get_state( $id ) {
 	$lists      = (array) wp_get_global_settings( array( 'color', 'palette' ) );
@@ -121,20 +128,24 @@ function lamplighter_get_state( $id ) {
 }
 
 /**
- * Works out what to print for the block's settings. Without a chosen
- * alternate, takes the palette whose background differs most from the
- * default's. The darker of the two is “dark”.
+ * Returns the two states for the block's settings, the darker one named
+ * “dark”. With no alternate chosen, takes the theme's default if it's on the
+ * other side of light and dark, else the one that differs most.
  *
- * @param array $attributes The block's attributes.
- * @return array|null Null if there's nothing to switch to.
+ * @param array $attributes Block attributes.
+ * @return array|null
  */
 function lamplighter_get_config( $attributes ) {
 	$default   = lamplighter_get_state( $attributes['defaultPalette'] ?? 'current' );
 	$alternate = empty( $attributes['alternatePalette'] ) ? null : lamplighter_get_state( $attributes['alternatePalette'] );
+	$best      = -1;
 	foreach ( $alternate || ! $default ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
-		if ( ! $alternate || abs( $state['luminance'] - $default['luminance'] ) > abs( $alternate['luminance'] - $default['luminance'] ) ) {
+		$diff  = abs( $state['luminance'] - $default['luminance'] );
+		$diff  = 'default' === $id && $diff >= 0.5 ? 2 : $diff;
+		if ( $diff > $best ) {
 			$alternate = $state;
+			$best      = $diff;
 		}
 	}
 	if ( ! $default || ! $alternate ) {
@@ -152,11 +163,11 @@ function lamplighter_get_config( $attributes ) {
 }
 
 /**
- * Returns one palette's CSS, scoped to a selector on <html>. Keeps only the
- * rules that set colors, which drops the layout rules core adds.
+ * Returns a state's CSS: color-scheme plus the rules that set colors, every
+ * selector scoped to $scope on <html>.
  *
- * @param array  $state A state from lamplighter_get_config().
- * @param string $scope The selector for <html>.
+ * @param array  $state State.
+ * @param string $scope Selector for <html>.
  * @return string
  */
 function lamplighter_get_css( $state, $scope ) {
@@ -165,16 +176,11 @@ function lamplighter_get_css( $state, $scope ) {
 	if ( ! $state['data'] ) {
 		return $out;
 	}
-	// Core drops block styles from global styles while it loads them per block.
-	$filtered = remove_filter( 'wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes' );
-	$css      = ( new WP_Theme_JSON( $state['data'], 'theme' ) )->get_stylesheet( array( 'variables', 'styles' ), array( 'theme' ) );
-	if ( $filtered ) {
-		add_filter( 'wp_theme_json_get_style_nodes', 'wp_filter_out_block_nodes' );
-	}
+	$css = ( new WP_Theme_JSON( $state['data'], 'theme' ) )->get_stylesheet( array( 'variables', 'styles' ), array( 'theme' ) );
 	preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER );
 	foreach ( $rules as $rule ) {
 		if ( preg_match( '/(^|;)\s*(--|color|background|border|outline|fill|stroke|min-height)/', $rule[2] ) ) {
-			// Each selector in the list; commas inside parentheses don't split.
+			// Selectors in the list; commas inside parentheses don't split.
 			preg_match_all( '/(?:[^,()]+|(\((?:[^()]++|(?1))*\)))+/', $rule[1], $selectors );
 			foreach ( $selectors[0] as $i => $selector ) {
 				$selector           = trim( $selector );
@@ -187,13 +193,12 @@ function lamplighter_get_css( $state, $scope ) {
 }
 
 /**
- * Prints the scoped CSS and the pre-paint script in <head>. Called from the
- * block's render: in a block theme the template renders before wp_head. Only
- * the first block on a page counts. In a classic theme it's too late, and
- * nothing is printed.
+ * Adds the CSS and the pre-paint script to <head>. Called from the block's
+ * render, which in a block theme runs before wp_head. The first block wins;
+ * in a classic theme it's too late and nothing is added.
  *
- * @param array $attributes The block's attributes.
- * @return bool Whether the output was added.
+ * @param array $attributes Block attributes.
+ * @return bool Whether anything was added.
  */
 function lamplighter_enqueue( $attributes ) {
 	static $done = false;
@@ -201,26 +206,28 @@ function lamplighter_enqueue( $attributes ) {
 	if ( ! $config ) {
 		return false;
 	}
-	$done = true;
+	$done  = true;
+	$other = $config['alternate']['scheme'];
+	$css   = lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
+	if ( $config['system'] ) {
+		// For when the script is late or blocked.
+		$css .= "@media (prefers-color-scheme:$other){" . lamplighter_get_css( $config['alternate'], ':root:not([data-lamplighter])' ) . '}';
+	}
+	wp_register_style( 'lamplighter', false, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Inline only.
+	wp_add_inline_style( 'lamplighter', $css );
+	wp_enqueue_style( 'lamplighter' );
+	$args = wp_json_encode(
+		array(
+			'default' => $config['default']['scheme'],
+			'system'  => $config['system'],
+		)
+	);
 	add_action(
 		'wp_head',
-		function () use ( $config ) {
-			$other = $config['alternate']['scheme'];
-			$css   = lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
-			if ( $config['system'] ) {
-				// Follows the system before the script runs, or if it's delayed or blocked.
-				$css .= "@media (prefers-color-scheme:$other){" . lamplighter_get_css( $config['alternate'], ':root:not([data-lamplighter])' ) . '}';
-			}
-			echo '<style id="lamplighter-css">' . wp_strip_all_tags( $css ) . "</style>\n";
-			$args = wp_json_encode(
-				array(
-					'default' => $config['default']['scheme'],
-					'system'  => $config['system'],
-				)
-			);
+		function () use ( $args ) {
 			wp_print_inline_script_tag(
 				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local file.
-				file_get_contents( __DIR__ . '/../assets/head.js' ) . "($args);",
+				rtrim( file_get_contents( __DIR__ . '/../assets/head.min.js' ), ";\n" ) . "($args);",
 				// Asks Cloudflare Rocket Loader, WP Rocket and LiteSpeed Cache not to delay it.
 				array(
 					'id'               => 'lamplighter-js',
