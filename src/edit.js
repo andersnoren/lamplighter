@@ -18,8 +18,8 @@ import {
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
 } from '@wordpress/block-editor';
 import { useCallback, useEffect, useState } from '@wordpress/element';
-// The experimental components are the ones core's own sidebars use (ToolsPanel
-// for block settings, ItemGroup for the rows in Styles → Colors), so
+// The experimental components are the ones core's own sidebars use (ItemGroup
+// for the rows in Styles → Colors, the stacks and text around them), so
 // the block looks like the rest of the editor. Recheck them on each release.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
@@ -30,6 +30,7 @@ import {
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
+	PanelBody,
 	Placeholder,
 	ToggleControl,
 	ToolbarButton,
@@ -40,8 +41,6 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
-	__experimentalToolsPanel as ToolsPanel,
-	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
@@ -345,7 +344,6 @@ export default function Edit( { attributes, setAttributes } ) {
 	const currentName =
 		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
-	const resetAll = () => setOptions( { alternate: '', system: true } );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
 	// first text shows there too (as the placeholder).
@@ -487,98 +485,78 @@ export default function Edit( { attributes, setAttributes } ) {
 			blocks; others get the block's own controls in the toolbar. */ }
 			{ canManage && (
 				<InspectorControls>
-					<ToolsPanel
-						label={ __( 'Settings', 'lamplighter' ) }
-						resetAll={ resetAll }
-					>
-						<ToolsPanelItem
-							label={ __( 'Colors', 'lamplighter' ) }
-							hasValue={ () => !! alternatePalette }
-							onDeselect={ () => setOptions( { alternate: '' } ) }
-							isShownByDefault
-						>
-							<VStack spacing={ 4 }>
-								<fieldset className="lamplighter-group">
-									<BaseControl.VisualLabel as="legend">
-										{ __( 'Site palette', 'lamplighter' ) }
-									</BaseControl.VisualLabel>
-									<ItemGroup isBordered isSeparated>
-										{ canEditStyles && ! inSiteEditor && (
-											<Tooltip
-												text={ __(
-													'View in the Site Editor',
-													'lamplighter'
-												) }
-											>
-												<PaletteItem
-													as="a"
-													href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
-													target="_blank"
-													rel="noreferrer"
-													palette={ current }
-													title={ currentName }
-													end={
-														<>
-															<Icon
-																icon={
-																	arrowUpRight
-																}
-																size={ 20 }
-															/>
-															<VisuallyHidden>
-																{ __(
-																	'(opens in a new tab)',
-																	'lamplighter'
-																) }
-															</VisuallyHidden>
-														</>
-													}
-												/>
-											</Tooltip>
-										) }
-										{ ( ! canEditStyles ||
-											inSiteEditor ) && (
+					<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
+						<VStack spacing={ 4 }>
+							<fieldset className="lamplighter-group">
+								<BaseControl.VisualLabel as="legend">
+									{ __( 'Site palette', 'lamplighter' ) }
+								</BaseControl.VisualLabel>
+								<ItemGroup isBordered isSeparated>
+									{ canEditStyles && ! inSiteEditor && (
+										<Tooltip
+											text={ __(
+												'View in the Site Editor',
+												'lamplighter'
+											) }
+										>
 											<PaletteItem
+												as="a"
+												href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
+												target="_blank"
+												rel="noreferrer"
 												palette={ current }
 												title={ currentName }
+												end={
+													<>
+														<Icon
+															icon={
+																arrowUpRight
+															}
+															size={ 20 }
+														/>
+														<VisuallyHidden>
+															{ __(
+																'(opens in a new tab)',
+																'lamplighter'
+															) }
+														</VisuallyHidden>
+													</>
+												}
 											/>
-										) }
-									</ItemGroup>
-								</fieldset>
-								<fieldset className="lamplighter-group">
-									<BaseControl.VisualLabel as="legend">
-										{ __(
-											'Palette to switch to',
-											'lamplighter'
-										) }
-									</BaseControl.VisualLabel>
-									{ choices.length > 1 ? (
-										<PaletteDropdown
-											options={ choices }
-											value={ alternateItem }
-											onChange={ ( id ) =>
-												setOptions( { alternate: id } )
-											}
-										/>
-									) : (
-										<ItemGroup isBordered isSeparated>
-											<PaletteItem
-												palette={ alternateItem }
-											/>
-										</ItemGroup>
+										</Tooltip>
 									) }
-								</fieldset>
-							</VStack>
-						</ToolsPanelItem>
-						<ToolsPanelItem
-							label={ __(
-								'Visitor’s light or dark mode',
-								'lamplighter'
-							) }
-							hasValue={ () => ! followSystem }
-							onDeselect={ () => setOptions( { system: true } ) }
-							isShownByDefault
-						>
+									{ ( ! canEditStyles || inSiteEditor ) && (
+										<PaletteItem
+											palette={ current }
+											title={ currentName }
+										/>
+									) }
+								</ItemGroup>
+							</fieldset>
+							<fieldset className="lamplighter-group">
+								<BaseControl.VisualLabel as="legend">
+									{ __(
+										'Palette to switch to',
+										'lamplighter'
+									) }
+								</BaseControl.VisualLabel>
+								{ choices.length > 1 ? (
+									<PaletteDropdown
+										options={ choices }
+										value={ alternateItem }
+										onChange={ ( id ) =>
+											setOptions( { alternate: id } )
+										}
+									/>
+								) : (
+									<ItemGroup isBordered isSeparated>
+										<PaletteItem
+											palette={ alternateItem }
+										/>
+									</ItemGroup>
+								) }
+							</fieldset>
+
 							<ToggleControl
 								label={ __(
 									'Follow the visitor’s light or dark mode system setting',
@@ -590,8 +568,8 @@ export default function Edit( { attributes, setAttributes } ) {
 								}
 								__nextHasNoMarginBottom
 							/>
-						</ToolsPanelItem>
-					</ToolsPanel>
+						</VStack>
+					</PanelBody>
 				</InspectorControls>
 			) }
 			<div { ...blockProps }>
