@@ -335,7 +335,7 @@ export default function Edit( { attributes, setAttributes } ) {
 								{ canEditStyles && ! inSiteEditor && (
 									<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
 										{ __(
-											'Edit in the Site Editor',
+											'View in the Site Editor',
 											'lamplighter'
 										) }
 									</ExternalLink>
