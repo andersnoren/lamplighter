@@ -154,7 +154,7 @@ function PaletteDropdown( { options, value, onChange } ) {
 			renderContent={ ( { onClose } ) => (
 				<NavigableMenu
 					role="menu"
-					aria-label={ __( 'Colors to switch to', 'lamplighter' ) }
+					aria-label={ __( 'Palette to switch to', 'lamplighter' ) }
 					className="lamplighter-dropdown__content"
 				>
 					<MenuGroup>
@@ -325,7 +325,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						<VStack spacing={ 4 }>
 							<fieldset className="lamplighter-group">
 								<BaseControl.VisualLabel as="legend">
-									{ __( 'Default colors', 'lamplighter' ) }
+									{ __( 'Site palette', 'lamplighter' ) }
 								</BaseControl.VisualLabel>
 								<Swatches
 									colors={ current.colors }
@@ -352,7 +352,7 @@ export default function Edit( { attributes, setAttributes } ) {
 							<fieldset className="lamplighter-group">
 								<BaseControl.VisualLabel as="legend">
 									{ __(
-										'Colors to switch to',
+										'Palette to switch to',
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
