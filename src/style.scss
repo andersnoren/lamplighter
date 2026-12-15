@@ -24,9 +24,9 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	cursor: pointer;
 }
 
-// A visible focus ring for themes that don't style buttons; any theme rule wins.
+// A visible focus ring for themes that don't style buttons; theme rules win.
 :where(.wp-block-lamplighter-dark-mode-toggle__button:focus-visible) {
-	outline: 2px solid currentColor;
+	outline: 2px solid currentcolor;
 	outline-offset: 2px;
 }
 
@@ -34,7 +34,7 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	flex: none;
 	width: 1em;
 	height: 1em;
-	background: currentColor;
+	background: currentcolor;
 	-webkit-mask: $moon center / contain no-repeat;
 	mask: $moon center / contain no-repeat;
 	forced-color-adjust: none;

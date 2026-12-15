@@ -1,10 +1,11 @@
 /**
  * The block in the editor: the button as visitors first see it, and the
- * sidebar with the site's current colors, the colors to switch to (with a
- * preview), the system option and the text label.
+ * sidebar with the site's palette, the palette to switch to, the system
+ * option and the text label. The toolbar previews the switch.
  */
 import { __ } from '@wordpress/i18n';
 import {
+	BlockControls,
 	InspectorControls,
 	useBlockProps,
 	// Core's Button block uses these to put border and padding on its inner
@@ -30,6 +31,8 @@ import {
 	Placeholder,
 	TextControl,
 	ToggleControl,
+	ToolbarButton,
+	ToolbarGroup,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
@@ -309,6 +312,23 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	return (
 		<>
+			{ /* A view state, not a setting, so it sits in the toolbar like the
+			Custom HTML block's Preview button. */ }
+			<BlockControls group="other">
+				<ToolbarGroup>
+					<ToolbarButton
+						isPressed={ preview }
+						onClick={ () => setPreview( ! preview ) }
+						label={ __(
+							'Preview the palette to switch to',
+							'lamplighter'
+						) }
+						showTooltip
+					>
+						{ __( 'Preview', 'lamplighter' ) }
+					</ToolbarButton>
+				</ToolbarGroup>
+			</BlockControls>
 			<InspectorControls>
 				<ToolsPanel
 					label={ __( 'Settings', 'lamplighter' ) }
@@ -356,34 +376,23 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								<VStack spacing={ 3 }>
-									{ choices.length > 1 ? (
-										<PaletteDropdown
-											options={ choices }
-											value={ alternateItem }
-											onChange={ ( id ) =>
-												setAttributes( {
-													alternatePalette: id,
-												} )
-											}
-										/>
-									) : (
-										<ItemGroup isBordered isSeparated>
-											<PaletteItem
-												palette={ alternateItem }
-											/>
-										</ItemGroup>
-									) }
-									<ToggleControl
-										label={ __(
-											'Preview in the editor',
-											'lamplighter'
-										) }
-										checked={ preview }
-										onChange={ setPreview }
-										__nextHasNoMarginBottom
+								{ choices.length > 1 ? (
+									<PaletteDropdown
+										options={ choices }
+										value={ alternateItem }
+										onChange={ ( id ) =>
+											setAttributes( {
+												alternatePalette: id,
+											} )
+										}
 									/>
-								</VStack>
+								) : (
+									<ItemGroup isBordered isSeparated>
+										<PaletteItem
+											palette={ alternateItem }
+										/>
+									</ItemGroup>
+								) }
 							</fieldset>
 						</VStack>
 					</ToolsPanelItem>
