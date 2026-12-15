@@ -25,8 +25,8 @@ import { useCallback, useEffect, useState } from '@wordpress/element';
 import {
 	BaseControl,
 	Dropdown,
-	ExternalLink,
 	FlexItem,
+	Icon,
 	MenuGroup,
 	MenuItem,
 	NavigableMenu,
@@ -35,6 +35,7 @@ import {
 	ToolbarButton,
 	ToolbarDropdownMenu,
 	ToolbarGroup,
+	VisuallyHidden,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
@@ -45,7 +46,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
-import { check } from '@wordpress/icons';
+import { arrowUpRight, check } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -79,24 +80,14 @@ function getAutomatic( palettes, current ) {
  * variations in Styles → Browse styles. The white base keeps semitransparent
  * colors from showing the sidebar through them.
  *
+ * Hidden from screen readers: the row's title names the palette.
+ *
  * @param {Object}   props
  * @param {string[]} props.colors Colors.
- * @param {boolean}  props.fill   Whether the stripes take the row's width.
- * @param {string}   props.label  Name for screen readers; without it the
- *                                stripes are hidden from them.
  */
-function Swatches( { colors, fill, label } ) {
-	const a11y = label
-		? { role: 'img', 'aria-label': label }
-		: { 'aria-hidden': true };
+function Swatches( { colors } ) {
 	return (
-		<span
-			className={
-				'lamplighter-swatches' +
-				( fill ? ' lamplighter-swatches--fill' : '' )
-			}
-			{ ...a11y }
-		>
+		<span className="lamplighter-swatches" aria-hidden="true">
 			{ colors.slice( 0, 4 ).map( ( color, index ) => (
 				<span key={ index } style={ { background: color } } />
 			) ) }
@@ -400,19 +391,37 @@ export default function Edit( { attributes, setAttributes } ) {
 								<BaseControl.VisualLabel as="legend">
 									{ __( 'Site palette', 'lamplighter' ) }
 								</BaseControl.VisualLabel>
-								<Swatches
-									colors={ current.colors }
-									label={ currentName }
-									fill
-								/>
-								{ canEditStyles && ! inSiteEditor && (
-									<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
-										{ __(
-											'View in the Site Editor',
-											'lamplighter'
-										) }
-									</ExternalLink>
-								) }
+								<ItemGroup isBordered isSeparated>
+									{ canEditStyles && ! inSiteEditor ? (
+										<PaletteItem
+											as="a"
+											href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
+											target="_blank"
+											rel="noreferrer"
+											palette={ current }
+											title={ currentName }
+											end={
+												<>
+													<Icon
+														icon={ arrowUpRight }
+														size={ 20 }
+													/>
+													<VisuallyHidden>
+														{ __(
+															'View in the Site Editor (opens in a new tab)',
+															'lamplighter'
+														) }
+													</VisuallyHidden>
+												</>
+											}
+										/>
+									) : (
+										<PaletteItem
+											palette={ current }
+											title={ currentName }
+										/>
+									) }
+								</ItemGroup>
 								{ canEditStyles && inSiteEditor && (
 									<Text variant="muted" as="p">
 										{ __(
