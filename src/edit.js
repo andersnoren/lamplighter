@@ -336,9 +336,10 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	return (
 		<>
-			{ /* A view state, not a setting, so it sits in the toolbar like the
-			Custom HTML block's Preview button. */ }
-			<BlockControls group="other">
+			{ /* The text label's position is a block setting, as in the Search
+			block; Preview is a view state in a group of its own, like the
+			Custom HTML block's. */ }
+			<BlockControls group="block">
 				<ToolbarGroup>
 					<ToolbarDropdownMenu
 						icon={ null }
@@ -360,6 +361,10 @@ export default function Edit( { attributes, setAttributes } ) {
 								} ),
 						} ) ) }
 					/>
+				</ToolbarGroup>
+			</BlockControls>
+			<BlockControls group="other">
+				<ToolbarGroup>
 					<ToolbarButton
 						isPressed={ preview }
 						onClick={ () => setPreview( ! preview ) }
