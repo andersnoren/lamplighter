@@ -4,7 +4,7 @@
  * option. The toolbar sets the text label's position and previews the switch;
  * the text is typed on the canvas.
  */
-import { __ } from '@wordpress/i18n';
+import { __, isRTL } from '@wordpress/i18n';
 import {
 	BlockControls,
 	InspectorControls,
@@ -33,7 +33,6 @@ import {
 	Placeholder,
 	ToggleControl,
 	ToolbarButton,
-	ToolbarDropdownMenu,
 	ToolbarGroup,
 	VisuallyHidden,
 	__experimentalHStack as HStack,
@@ -46,7 +45,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { arrowUpRight, check } from '@wordpress/icons';
+import { arrowUpRight, check, pullLeft, pullRight } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -342,10 +341,20 @@ export default function Edit( { attributes, setAttributes } ) {
 			withoutInteractiveFormatting
 		/>
 	);
+	// As Media & Text's media position: the pressed button shows where the
+	// text is, and pressing it again removes the text. Before and after follow
+	// the reading direction, so the icons swap in right-to-left languages.
 	const positions = [
-		{ value: 'none', title: __( 'No text', 'lamplighter' ) },
-		{ value: 'before', title: __( 'Text before the icon', 'lamplighter' ) },
-		{ value: 'after', title: __( 'Text after the icon', 'lamplighter' ) },
+		{
+			value: 'before',
+			icon: isRTL() ? pullRight : pullLeft,
+			title: __( 'Text before the icon', 'lamplighter' ),
+		},
+		{
+			value: 'after',
+			icon: isRTL() ? pullLeft : pullRight,
+			title: __( 'Text after the icon', 'lamplighter' ),
+		},
 	];
 
 	return (
@@ -355,26 +364,36 @@ export default function Edit( { attributes, setAttributes } ) {
 			Custom HTML block's. */ }
 			<BlockControls group="block">
 				<ToolbarGroup>
-					<ToolbarDropdownMenu
-						icon={ null }
-						text={ __( 'Text', 'lamplighter' ) }
-						label={ __( 'Text label', 'lamplighter' ) }
-						controls={ positions.map( ( position ) => ( {
-							title: position.title,
-							role: 'menuitemradio',
-							isActive: labelPosition === position.value,
-							onClick: () =>
-								setAttributes( {
-									labelPosition: position.value,
-									// A starting text the first time.
-									label:
-										position.value !== 'none' &&
-										! label.trim()
-											? __( 'Dark mode', 'lamplighter' )
-											: label,
-								} ),
-						} ) ) }
-					/>
+					{ positions.map( ( position ) => {
+						const active = labelPosition === position.value;
+						return (
+							<ToolbarButton
+								key={ position.value }
+								icon={ position.icon }
+								label={
+									active
+										? __( 'Remove text', 'lamplighter' )
+										: position.title
+								}
+								isPressed={ active }
+								onClick={ () =>
+									setAttributes( {
+										labelPosition: active
+											? 'none'
+											: position.value,
+										// A starting text the first time.
+										label:
+											! active && ! label.trim()
+												? __(
+														'Dark mode',
+														'lamplighter'
+													)
+												: label,
+									} )
+								}
+							/>
+						);
+					} ) }
 				</ToolbarGroup>
 			</BlockControls>
 			<BlockControls group="other">
