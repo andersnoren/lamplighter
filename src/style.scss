@@ -14,14 +14,18 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 	cursor: pointer;
 }
 
-// The default style: a plain button that looks like the text around it.
-.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button) {
+// The default style: a plain button that looks like the text around it. One
+// class of specificity: enough to beat themes' bare `button` rules, no more,
+// so theme.json styles for the block can still change it.
+.wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button)) {
 	margin: 0;
 	padding: 0.25em;
 	border-width: 0;
 	border-style: solid;
 	border-radius: 0.25em;
-	background: none;
+	// Set on hover below, through a custom property so the hover rule can
+	// stay at zero specificity.
+	background: var(--lamplighter-hover-background, none);
 	color: inherit;
 	font: inherit;
 	letter-spacing: inherit;
@@ -31,8 +35,19 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 
 // With text, no padding, so the text lines up with the words around it (in
 // Navigation, for example). The icon alone keeps it for a larger target.
-.wp-block-lamplighter-dark-mode-toggle__button.has-text:not(.wp-element-button) {
+.wp-block-lamplighter-dark-mode-toggle__button:where(.has-text:not(.wp-element-button)) {
 	padding: 0;
+}
+
+// Hover cues for the default style, at zero specificity so any theme rule
+// wins: a faint background in the text color behind the icon alone, and an
+// underline under text, as links have.
+:where(.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button, .has-text):hover) {
+	--lamplighter-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+
+:where(.wp-block-lamplighter-dark-mode-toggle__button.has-text:not(.wp-element-button):hover .wp-block-lamplighter-dark-mode-toggle__label) {
+	text-decoration: underline;
 }
 
 // A visible focus ring for themes that don't style buttons; theme rules win.
