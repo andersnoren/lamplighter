@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "lamplighter/dark-mode-toggle",
+  "version": "0.1.0",
+  "title": "Dark Mode Toggle",
+  "category": "theme",
+  "icon": "lightbulb",
+  "description": "Lets visitors switch between your theme’s light and dark colors.",
+  "keywords": [
+    "dark mode",
+    "light mode",
+    "color scheme",
+    "night",
+    "toggle"
+  ],
+  "textdomain": "lamplighter",
+  "attributes": {
+    "defaultPalette": {
+      "type": "string",
+      "default": "current"
+    },
+    "alternatePalette": {
+      "type": "string",
+      "default": ""
+    },
+    "followSystem": {
+      "type": "boolean",
+      "default": true
+    },
+    "label": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "supports": {
+    "html": false,
+    "color": {
+      "text": true,
+      "background": false,
+      "__experimentalDefaultControls": {
+        "text": true
+      }
+    },
+    "typography": {
+      "fontSize": true,
+      "__experimentalDefaultControls": {
+        "fontSize": true
+      }
+    },
+    "spacing": {
+      "margin": true,
+      "padding": true
+    }
+  },
+  "editorScript": "file:./index.js",
+  "editorStyle": "file:./index.css",
+  "style": "file:./style-index.css",
+  "viewScript": "file:./view.js",
+  "render": "file:./render.php"
+}

@@ -11,8 +11,8 @@
  * same for everyone.
  */
 ( function ( config ) {
-	var root = document.documentElement;
-	var key = 'lamplighter';
+	var root  = document.documentElement;
+	var key   = 'lamplighter';
 	var query = window.matchMedia( '(prefers-color-scheme: dark)' );
 
 	function stored() {
@@ -42,16 +42,22 @@
 	apply( initial() );
 
 	// Follow the system while the visitor hasn't chosen.
-	query.addEventListener( 'change', function () {
-		apply( initial() );
-	} );
-
-	// Keep other tabs in step.
-	window.addEventListener( 'storage', function ( event ) {
-		if ( event.key === key ) {
+	query.addEventListener(
+		'change',
+		function () {
 			apply( initial() );
 		}
-	} );
+	);
+
+	// Keep other tabs in step.
+	window.addEventListener(
+		'storage',
+		function ( event ) {
+			if ( event.key === key ) {
+				apply( initial() );
+			}
+		}
+	);
 
 	window.lamplighter = {
 		get: function () {
@@ -60,7 +66,8 @@
 		set: function ( scheme ) {
 			try {
 				localStorage.setItem( key, scheme );
-			} catch ( e ) {}
+			} catch ( e ) {
+			}
 			apply( scheme );
 		},
 		toggle: function () {

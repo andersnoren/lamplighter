@@ -1,0 +1,51 @@
+// The palette pickers in the block sidebar.
+.lamplighter-picker {
+	display: grid;
+	gap: 4px;
+	margin: 0 0 16px;
+	padding: 0;
+	border: 0;
+}
+
+.lamplighter-picker__legend {
+	margin-bottom: 8px;
+	padding: 0;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.components-button.lamplighter-palette {
+	justify-content: flex-start;
+	gap: 8px;
+	height: auto;
+	min-height: 40px;
+	text-align: left;
+}
+
+.lamplighter-palette__swatches {
+	display: inline-flex;
+	flex: none;
+
+	.component-color-indicator {
+		width: 16px;
+		height: 16px;
+		margin-left: -4px;
+		box-shadow: 0 0 0 1px #fff;
+
+		&:first-child {
+			margin-left: 0;
+		}
+	}
+}
+
+.lamplighter-palette__title {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.lamplighter-notice {
+	margin: 0 0 16px;
+}

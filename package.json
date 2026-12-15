@@ -2,9 +2,21 @@
 	"name": "lamplighter",
 	"private": true,
 	"scripts": {
-		"build:head": "terser assets/head.js --compress expression=true --mangle --output assets/head.min.js"
+		"build": "wp-scripts build --webpack-copy-php && npm run build:head",
+		"start": "wp-scripts start --webpack-copy-php",
+		"build:head": "terser assets/head.js --compress expression=true --mangle --output assets/head.min.js",
+		"lint:js": "wp-scripts lint-js src"
 	},
 	"devDependencies": {
+		"@wordpress/scripts": "^37.3.0",
 		"terser": "^5.36.0"
+	},
+	"dependencies": {
+		"@wordpress/block-editor": "^20.2.0",
+		"@wordpress/blocks": "^17.3.0",
+		"@wordpress/components": "^45.1.0",
+		"@wordpress/data": "^11.3.0",
+		"@wordpress/hooks": "^5.3.0",
+		"@wordpress/i18n": "^7.3.0"
 	}
 }

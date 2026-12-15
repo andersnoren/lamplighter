@@ -17,3 +17,8 @@
 defined( 'ABSPATH' ) || exit;
 
 require __DIR__ . '/inc/palettes.php';
+
+add_action( 'init', fn() => register_block_type( __DIR__ . '/build' ) );
+add_filter( 'block_editor_settings_all', 'lamplighter_editor_settings' );
+
+add_filter( 'block_core_navigation_listable_blocks', fn( $blocks ) => array_merge( $blocks, array( 'lamplighter/dark-mode-toggle' ) ) );
