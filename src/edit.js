@@ -446,7 +446,11 @@ export default function Edit( { attributes, setAttributes } ) {
 						} ) ) }
 					/>
 				</ToolbarGroup>
-				{ display === 'both' && (
+			</BlockControls>
+			{ /* A group of its own, so the toolbar draws a separator; left out
+			entirely otherwise, or the empty group leaves a double line. */ }
+			{ display === 'both' && (
+				<BlockControls group="inline">
 					<ToolbarGroup>
 						{ positions.map( ( position ) => (
 							<ToolbarButton
@@ -462,8 +466,8 @@ export default function Edit( { attributes, setAttributes } ) {
 							/>
 						) ) }
 					</ToolbarGroup>
-				) }
-			</BlockControls>
+				</BlockControls>
+			) }
 			<BlockControls group="other">
 				<ToolbarGroup>
 					<ToolbarButton
