@@ -25,6 +25,9 @@ import {
 	Dropdown,
 	FlexItem,
 	Icon,
+	MenuGroup,
+	MenuItem,
+	NavigableMenu,
 	Placeholder,
 	TextControl,
 	ToggleControl,
@@ -42,7 +45,7 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useSelect } from '@wordpress/data';
-import { check, chevronDown, external } from '@wordpress/icons';
+import { check, external } from '@wordpress/icons';
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -113,8 +116,8 @@ function PaletteItem( { palette, title, end, ...props } ) {
 }
 
 /**
- * The colors to switch to: a dropdown of palette rows, as core's color
- * controls open a popover from a row.
+ * The colors to switch to: a row that opens a popover, as core's color
+ * controls do, with core's menu inside (arrow keys, radio items).
  *
  * @param {Object}               props
  * @param {Object[]}             props.options  Palettes to choose from.
@@ -136,32 +139,38 @@ function PaletteDropdown( { options, value, onChange } ) {
 						palette={ value }
 						onClick={ onToggle }
 						aria-expanded={ isOpen }
-						aria-haspopup="true"
-						end={ <Icon icon={ chevronDown } /> }
+						aria-haspopup="menu"
 					/>
 				</ItemGroup>
 			) }
 			renderContent={ ( { onClose } ) => (
-				<div className="lamplighter-dropdown__content">
-					<ItemGroup>
+				<NavigableMenu
+					role="menu"
+					aria-label={ __( 'Colors to switch to', 'lamplighter' ) }
+					className="lamplighter-dropdown__content"
+				>
+					<MenuGroup>
 						{ options.map( ( palette ) => (
-							<PaletteItem
+							<MenuItem
 								key={ palette.id }
-								palette={ palette }
-								aria-pressed={ palette.id === value.id }
+								role="menuitemradio"
+								isSelected={ palette.id === value.id }
+								icon={ palette.id === value.id ? check : null }
 								onClick={ () => {
 									onChange( palette.id );
 									onClose();
 								} }
-								end={
-									palette.id === value.id && (
-										<Icon icon={ check } />
-									)
-								}
-							/>
+							>
+								<HStack justify="flex-start">
+									<Swatches colors={ palette.colors } />
+									<span className="lamplighter-item__title">
+										{ palette.title }
+									</span>
+								</HStack>
+							</MenuItem>
 						) ) }
-					</ItemGroup>
-				</div>
+					</MenuGroup>
+				</NavigableMenu>
 			) }
 		/>
 	);

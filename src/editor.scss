@@ -40,6 +40,11 @@ div.lamplighter-item {
 }
 
 .lamplighter-dropdown__content {
-	width: 260px;
+	width: 300px;
 	padding: 8px;
+
+	.components-menu-item__button {
+		height: auto;
+		min-height: 40px;
+	}
 }
