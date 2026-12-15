@@ -1,12 +1,14 @@
 /**
  * The block in the editor: the button as visitors first see it, and the
- * sidebar with the site's palette, the palette to switch to, the system
- * option and the text label. The toolbar previews the switch.
+ * sidebar with the site's palette, the palette to switch to and the system
+ * option. The toolbar sets the text label's position and previews the switch;
+ * the text is typed on the canvas.
  */
 import { __ } from '@wordpress/i18n';
 import {
 	BlockControls,
 	InspectorControls,
+	RichText,
 	useBlockProps,
 	// Core's Button block uses these to put border and padding on its inner
 	// element.
@@ -29,16 +31,14 @@ import {
 	MenuItem,
 	NavigableMenu,
 	Placeholder,
-	TextControl,
 	ToggleControl,
 	ToolbarButton,
+	ToolbarDropdownMenu,
 	ToolbarGroup,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	__experimentalText as Text,
-	__experimentalToggleGroupControl as ToggleGroupControl,
-	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
@@ -302,13 +302,25 @@ export default function Edit( { attributes, setAttributes } ) {
 		setAttributes( {
 			alternatePalette: '',
 			followSystem: true,
-			labelPosition: 'none',
 		} );
-	const labelText = labelPosition !== 'none' && label.trim() && (
-		<span className="wp-block-lamplighter-dark-mode-toggle__label">
-			{ label }
-		</span>
+	// Typed on the canvas, as the Search block's label and button text.
+	const labelText = labelPosition !== 'none' && (
+		<RichText
+			tagName="span"
+			className="wp-block-lamplighter-dark-mode-toggle__label"
+			aria-label={ __( 'Text label', 'lamplighter' ) }
+			placeholder={ __( 'Add text…', 'lamplighter' ) }
+			value={ label }
+			onChange={ ( value ) => setAttributes( { label: value } ) }
+			allowedFormats={ [] }
+			withoutInteractiveFormatting
+		/>
 	);
+	const positions = [
+		{ value: 'none', title: __( 'No text', 'lamplighter' ) },
+		{ value: 'before', title: __( 'Text before the icon', 'lamplighter' ) },
+		{ value: 'after', title: __( 'Text after the icon', 'lamplighter' ) },
+	];
 
 	return (
 		<>
@@ -316,6 +328,26 @@ export default function Edit( { attributes, setAttributes } ) {
 			Custom HTML block's Preview button. */ }
 			<BlockControls group="other">
 				<ToolbarGroup>
+					<ToolbarDropdownMenu
+						icon={ null }
+						text={ __( 'Text', 'lamplighter' ) }
+						label={ __( 'Text label', 'lamplighter' ) }
+						controls={ positions.map( ( position ) => ( {
+							title: position.title,
+							role: 'menuitemradio',
+							isActive: labelPosition === position.value,
+							onClick: () =>
+								setAttributes( {
+									labelPosition: position.value,
+									// A starting text the first time.
+									label:
+										position.value !== 'none' &&
+										! label.trim()
+											? __( 'Dark mode', 'lamplighter' )
+											: label,
+								} ),
+						} ) ) }
+					/>
 					<ToolbarButton
 						isPressed={ preview }
 						onClick={ () => setPreview( ! preview ) }
@@ -409,71 +441,12 @@ export default function Edit( { attributes, setAttributes } ) {
 								'Follow the visitor’s system setting',
 								'lamplighter'
 							) }
-							help={ __(
-								'Matches the visitor’s device until they use the toggle.',
-								'lamplighter'
-							) }
 							checked={ followSystem }
 							onChange={ ( value ) =>
 								setAttributes( { followSystem: value } )
 							}
 							__nextHasNoMarginBottom
 						/>
-					</ToolsPanelItem>
-					<ToolsPanelItem
-						label={ __( 'Text label', 'lamplighter' ) }
-						hasValue={ () => labelPosition !== 'none' }
-						onDeselect={ () =>
-							setAttributes( { labelPosition: 'none' } )
-						}
-						isShownByDefault
-					>
-						<VStack spacing={ 3 }>
-							<ToggleGroupControl
-								label={ __( 'Text label', 'lamplighter' ) }
-								value={ labelPosition }
-								onChange={ ( value ) =>
-									setAttributes( {
-										labelPosition: value,
-										// A starting text for the first time.
-										label:
-											value !== 'none' && ! label.trim()
-												? __(
-														'Dark mode',
-														'lamplighter'
-													)
-												: label,
-									} )
-								}
-								isBlock
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-							>
-								<ToggleGroupControlOption
-									value="none"
-									label={ __( 'None', 'lamplighter' ) }
-								/>
-								<ToggleGroupControlOption
-									value="before"
-									label={ __( 'Before', 'lamplighter' ) }
-								/>
-								<ToggleGroupControlOption
-									value="after"
-									label={ __( 'After', 'lamplighter' ) }
-								/>
-							</ToggleGroupControl>
-							{ labelPosition !== 'none' && (
-								<TextControl
-									label={ __( 'Text', 'lamplighter' ) }
-									value={ label }
-									onChange={ ( value ) =>
-										setAttributes( { label: value } )
-									}
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-								/>
-							) }
-						</VStack>
 					</ToolsPanelItem>
 				</ToolsPanel>
 			</InspectorControls>
