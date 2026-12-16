@@ -462,10 +462,22 @@ export default function Edit( { attributes, setAttributes } ) {
 				<Placeholder
 					icon={ blockIcon }
 					label={ __( 'Dark Mode Toggle', 'lamplighter' ) }
-					instructions={ __(
-						'There’s no palette to switch to yet. Change your site’s colors under Styles, and the theme’s own colors become the palette to switch to, or use a block theme with color variations.',
-						'lamplighter'
-					) }
+					instructions={
+						( ! info?.blockTheme &&
+							__(
+								'Lamplighter needs a block theme, so the toggle won’t show on your site.',
+								'lamplighter'
+							) ) ||
+						( canManage &&
+							__(
+								'Lamplighter can’t read your theme’s colors, so there’s no palette to switch to.',
+								'lamplighter'
+							) ) ||
+						__(
+							'There’s no palette to switch to yet. An administrator can create a custom palette in this block’s settings.',
+							'lamplighter'
+						)
+					}
 				/>
 			</div>
 		);

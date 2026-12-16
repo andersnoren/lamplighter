@@ -644,7 +644,7 @@ function lamplighter_theme_notice() {
 	}
 	$message = $block
 		/* translators: %s: The active theme's name. */
-		? __( 'Lamplighter has no palette to switch to in your theme, %s. Change your site’s colors under Appearance › Editor › Styles, and the theme’s own colors become the palette to switch to, or use a theme with color variations.', 'lamplighter' )
+		? __( 'Lamplighter has no palette to switch to in your theme, %s, yet. Add the Dark Mode Toggle block in the Site Editor and create a custom palette in its settings, under Palettes, or use a theme with color variations.', 'lamplighter' )
 		/* translators: %s: The active theme's name. */
 		: __( 'Lamplighter needs a block theme. Your active theme, %s, is a classic theme, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' );
 	wp_admin_notice( sprintf( esc_html( $message ), esc_html( wp_get_theme()->get( 'Name' ) ) ), array( 'type' => 'warning' ) );

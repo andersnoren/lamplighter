@@ -10,7 +10,7 @@ Lets visitors switch between your block theme’s own light and dark color palet
 
 Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
 
-Requires a block theme with a color palette to switch to, such as a dark style variation, or your own colors under Styles.
+Requires a block theme. If yours has no dark palette, or none you like, create a custom palette in the block’s settings.
 
 Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
 
@@ -24,13 +24,14 @@ The lamplighters lit the street lamps at dusk and put them out again at dawn. Th
 ## How it works
 
 - **Your theme’s palettes.** Pick the palette to switch to in the block’s settings. Until you do, Lamplighter picks one for you: the palette that looks most like your site with the lights turned down.
+- **Or a custom palette.** Create one in the block’s settings, starting from one of your theme’s palettes or from a dark version of your colors that Lamplighter works out for you, and change any of its colors.
 - **Follows the visitor’s system setting.** Visitors whose device is set to dark mode get the dark palette until they use the toggle. You can turn this off.
 - **Remembers the choice.** A visitor’s choice is kept in their browser, so it follows them across pages and visits.
 - **No flash of the wrong colors.** The right palette is set before the page is drawn, and switching happens without a reload.
 - **Works with page caches.** Every visitor gets the same cached page; the choice is applied in their browser.
 - **Form controls and scrollbars follow.** The browser is told which palette is dark, so its own controls match.
 
-It works with block themes that have a color palette to switch to. That can be one of the theme’s color variations (under Styles › Colors in the Site Editor), or one of its full style variations, in which case Lamplighter takes only their colors. It can also be the theme’s own colors: once you’ve changed your site’s colors under Styles, the colors the theme came with become a palette to switch to. Child themes work too, and so do variations you save with the Create Block Theme plugin. Classic themes don’t have palettes in this form, so they aren’t supported.
+It works with block themes. Lamplighter switches to one of the theme’s color variations (under Styles › Colors in the Site Editor), or one of its full style variations, in which case it takes only their colors. It can also switch to the theme’s own colors: once you’ve changed your site’s colors under Styles, the colors the theme came with become a palette to switch to. If none of these fits, or the theme has none, create a custom palette. Child themes work too, and so do variations you save with the Create Block Theme plugin. Classic themes don’t have palettes in this form, so they aren’t supported.
 
 ## The palettes
 
@@ -39,8 +40,17 @@ It works with block themes that have a color palette to switch to. That can be o
 The Palettes panel in the block’s settings applies to the whole site. Only administrators see it, and it’s saved with the editor’s Save button, under Site.
 
 - **Site palette** shows the colors your site uses now, with a link to them under Styles in the Site Editor.
-- **Palette to switch to** lists your theme’s palettes, dark ones and light ones in separate groups, with the side opposite your site’s colors first.
+- **Palette to switch to** lists your theme’s palettes, dark ones and light ones in separate groups, with the side opposite your site’s colors first, then your custom palette.
 - **Follow the visitor’s light or dark mode system setting** is on by default.
+
+### The custom palette
+
+Choose **Create custom palette** at the end of the palette list. It starts as a copy of the palette chosen at the time, or, if there isn’t one, as a dark version of your site’s colors (a light one, if your site is dark), worked out in OKLCH: grays swap light and dark, and accents keep their hue at a lightness that reads on the new background. Your palette’s colors are then listed under Theme and Custom, as under Styles › Colors, each with a color picker, and Preview shows the result on the page as you go.
+
+- A warning lists what would be hard to read with the custom palette, going by what your theme’s styles use: text and links on the background, headings, and button text on the button background.
+- **Reset colors** puts a group back to where the custom palette started.
+- The custom palette changes palette colors only. Colors set to fixed values under Styles stay the same, and the panel lists them (background, text, links, buttons, headings, captions, citations) so you can change them to palette colors.
+- Each theme keeps its own custom palette. Lamplighter never picks it by itself.
 
 ### How the automatic pick works
 
@@ -167,7 +177,7 @@ With caches that have no hook, such as Cloudflare’s Automatic Platform Optimiz
 
 ## What it stores
 
-- **On your site:** one option, `lamplighter`, with the palette to switch to and whether to follow the visitor’s system setting. It’s removed when the plugin is deleted.
+- **On your site:** one option, `lamplighter`, with the palette to switch to, whether to follow the visitor’s system setting, and the colors of your custom palettes, keyed by theme. It’s removed when the plugin is deleted.
 - **In the visitor’s browser:** their choice of light or dark, in local storage under `lamplighter`. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again.
 
 No cookies are set, and nothing is sent anywhere.
@@ -178,13 +188,13 @@ Visitors with JavaScript turned off still get the palette that matches their sys
 
 - WordPress 6.6 or later
 - PHP 7.4 or later
-- A block theme with a color palette to switch to
+- A block theme
 
 ## Installation
 
 Install Lamplighter from the [WordPress.org plugin directory](https://wordpress.org/plugins/lamplighter/), or from your own site: go to Plugins › Add Plugin, search for “Lamplighter”, then install and activate it.
 
-Then open the Site Editor and add the Dark Mode Toggle block to your header. Optionally, pick the palette to switch to in the block’s settings, under Palettes.
+Then open the Site Editor and add the Dark Mode Toggle block to your header. Optionally, pick the palette to switch to in the block’s settings, under Palettes, or create a custom palette there.
 
 ### From source
 
@@ -215,9 +225,10 @@ The PHP follows the WordPress coding standards. Check it with [PHP_CodeSniffer](
 The code is organized like this:
 
 - `lamplighter.php` is the main plugin file.
-- `inc/palettes.php` reads the theme’s palettes, picks the one to switch to and prints the CSS.
+- `inc/palettes.php` reads the theme’s palettes and the custom palette, picks the one to switch to and prints the CSS.
+- `inc/icons.php` holds the icon sets and the `lamplighter_icons` filter.
 - `assets/head.js` is the small script that sets the palette before the page is drawn. It’s printed inline in the `<head>`, minified, from `assets/head.min.js`.
-- `src/` holds the block’s source, and `build/` the built block.
+- `src/` holds the block’s source, and `build/` the built block. The custom palette’s settings are in `src/own-colors.js`, and the dark (or light) version it starts from is worked out in `src/guess.js`.
 - `blueprints/blueprint.json` sets up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on.
 
 ## Support
