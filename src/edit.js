@@ -4,7 +4,7 @@
  * option. The toolbar sets the text label's position and previews the switch;
  * the text is typed on the canvas.
  */
-import { __, isRTL } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import {
 	BlockControls,
 	InspectorControls,
@@ -32,47 +32,24 @@ import {
 	NavigableMenu,
 	PanelBody,
 	Placeholder,
+	SelectControl,
 	ToggleControl,
 	ToolbarButton,
-	ToolbarDropdownMenu,
 	ToolbarGroup,
 	Tooltip,
 	VisuallyHidden,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
+	__experimentalToggleGroupControl as ToggleGroupControl,
+	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
 
-// The Display menu's and the text position's icons, Anders's (Figma
-// “Lamplighter”): the square (as in core's Icon block) stands for the
-// toggle's icon, the lines for its text. Icon only is core's Icon block icon.
-const displayIcon = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M6 9.5H9.5V6H6V9.5ZM11 10C11 10.25 10.91 10.49 10.74 10.67C10.58 10.85 10.35 10.97 10.1 10.99L10 11H5.5L5.4 10.99C5.17 10.97 4.95 10.87 4.79 10.71C4.63 10.54 4.53 10.33 4.5 10.1L4.5 10V5.5C4.5 5.23 4.61 4.98 4.79 4.79C4.98 4.61 5.23 4.5 5.5 4.5H10C10.27 4.5 10.52 4.61 10.71 4.79C10.89 4.98 11 5.23 11 5.5V10ZM18.25 7.75C18.25 7.22 18.04 6.71 17.66 6.34C17.29 5.96 16.78 5.75 16.25 5.75C15.72 5.75 15.21 5.96 14.84 6.34C14.46 6.71 14.25 7.22 14.25 7.75C14.25 8.28 14.46 8.79 14.84 9.16C15.21 9.54 15.72 9.75 16.25 9.75C16.78 9.75 17.29 9.54 17.66 9.16C18.04 8.79 18.25 8.28 18.25 7.75ZM19.75 7.75C19.75 8.21 19.66 8.66 19.48 9.09C19.31 9.51 19.05 9.9 18.72 10.22C18.4 10.55 18.01 10.81 17.59 10.98C17.16 11.16 16.71 11.25 16.25 11.25C15.79 11.25 15.34 11.16 14.91 10.98C14.49 10.81 14.1 10.55 13.78 10.22C13.45 9.9 13.19 9.51 13.02 9.09C12.84 8.66 12.75 8.21 12.75 7.75C12.75 6.82 13.12 5.93 13.78 5.28C14.43 4.62 15.32 4.25 16.25 4.25C17.18 4.25 18.07 4.62 18.72 5.28C19.38 5.93 19.75 6.82 19.75 7.75ZM6.88 13.54C6.97 13.38 7.09 13.25 7.25 13.16C7.4 13.07 7.57 13.03 7.75 13.03C7.93 13.03 8.1 13.07 8.25 13.16C8.41 13.25 8.53 13.38 8.62 13.54L11.15 18.01C11.24 18.16 11.29 18.33 11.28 18.51C11.28 18.68 11.24 18.85 11.15 19C11.06 19.15 10.93 19.28 10.78 19.37C10.63 19.45 10.46 19.5 10.28 19.5H5.22C5.04 19.5 4.87 19.45 4.72 19.37C4.57 19.28 4.44 19.15 4.35 19C4.26 18.85 4.22 18.68 4.22 18.51C4.21 18.33 4.26 18.16 4.35 18.01L6.88 13.54ZM6.07 18H9.43L7.75 15.04L6.07 18ZM14.95 13H17.55C17.72 13 17.9 13.05 18.05 13.13C18.2 13.22 18.33 13.35 18.41 13.5L19.71 15.75C19.8 15.9 19.85 16.07 19.85 16.25C19.85 16.43 19.8 16.6 19.71 16.75L18.41 19L18.34 19.11C18.25 19.23 18.13 19.33 17.99 19.4C17.85 19.46 17.7 19.5 17.55 19.5H14.95C14.8 19.5 14.65 19.46 14.51 19.4C14.37 19.33 14.25 19.23 14.16 19.11L14.09 19L12.79 16.75C12.7 16.6 12.65 16.43 12.65 16.25C12.65 16.07 12.7 15.9 12.79 15.75L14.09 13.5C14.17 13.35 14.3 13.22 14.45 13.13C14.6 13.05 14.78 13 14.95 13ZM14.23 16.25L15.24 18H17.26L18.27 16.25L17.26 14.5H15.24L14.23 16.25H14.23Z" />
-	</svg>
-);
-const displayText = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M8 10h8M8 14h8" stroke="currentColor" strokeWidth="1.5" />
-	</svg>
-);
-const textBefore = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M4 10h7M4 14h7" stroke="currentColor" strokeWidth="1.5" />
-		<path d="M15 13.75H18.5V10.25H15V13.75ZM20 14.25C20 14.5 19.91 14.74 19.74 14.92C19.58 15.1 19.35 15.22 19.1 15.24L19 15.25H14.5L14.4 15.24C14.17 15.22 13.95 15.12 13.79 14.96C13.63 14.79 13.53 14.58 13.5 14.35L13.5 14.25V9.75C13.5 9.48 13.61 9.23 13.79 9.04C13.98 8.86 14.23 8.75 14.5 8.75H19C19.27 8.75 19.52 8.86 19.71 9.04C19.89 9.23 20 9.48 20 9.75V14.25Z" />
-	</svg>
-);
-const textAfter = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M13 10h7M13 14h7" stroke="currentColor" strokeWidth="1.5" />
-		<path d="M5.5 13.75H9V10.25H5.5V13.75ZM10.5 14.25C10.5 14.5 10.41 14.74 10.24 14.92C10.08 15.1 9.85 15.22 9.6 15.24L9.5 15.25H5L4.9 15.24C4.67 15.22 4.45 15.12 4.29 14.96C4.13 14.79 4.03 14.58 4 14.35L4 14.25V9.75C4 9.48 4.11 9.23 4.29 9.04C4.48 8.86 4.73 8.75 5 8.75H9.5C9.77 8.75 10.02 8.86 10.21 9.04C10.39 9.23 10.5 9.48 10.5 9.75V14.25Z" />
-	</svg>
-);
-// The icon sets in the Icon menu, as their light-colors icon, from Anders's
+// The icon sets in the sidebar's Icon control, as their light-colors icon, from Anders's
 // drawings (the lamp is still a placeholder).
 const iconSunMoon = (
 	<svg
@@ -395,11 +372,10 @@ export default function Edit( { attributes, setAttributes } ) {
 			withoutInteractiveFormatting
 		/>
 	);
-	// Display, in one menu as the Search block's button position: icon only,
+	// Display, one select as the Search block's button position: icon only,
 	// text only, or text before or after the icon (stored as display “both”
-	// plus labelPosition). Before and after follow the reading direction, so
-	// their pictures swap in right-to-left languages; in them the square
-	// stands for our icon and the lines for the text. The first time there's
+	// plus labelPosition; before and after follow the reading direction, as
+	// the markup does). The first time there's
 	// text it says what clicking does: “Dark mode” on the light colors (the
 	// second text, for Text only, “Light mode”), the other way round for dark
 	// sites.
@@ -421,94 +397,35 @@ export default function Edit( { attributes, setAttributes } ) {
 	};
 	const currentDisplay = display === 'both' ? labelPosition : display;
 	const displays = [
-		{
-			value: 'icon',
-			icon: displayIcon,
-			title: __( 'Icon only', 'lamplighter' ),
-		},
-		{
-			value: 'text',
-			icon: displayText,
-			title: __( 'Text only', 'lamplighter' ),
-		},
-		{
-			value: 'before',
-			icon: isRTL() ? textAfter : textBefore,
-			title: __( 'Text before the icon', 'lamplighter' ),
-		},
-		{
-			value: 'after',
-			icon: isRTL() ? textBefore : textAfter,
-			title: __( 'Text after the icon', 'lamplighter' ),
-		},
+		{ value: 'icon', label: __( 'Icon only', 'lamplighter' ) },
+		{ value: 'text', label: __( 'Text only', 'lamplighter' ) },
+		{ value: 'before', label: __( 'Text before the icon', 'lamplighter' ) },
+		{ value: 'after', label: __( 'Text after the icon', 'lamplighter' ) },
 	];
 
 	const iconSets = [
 		{
 			value: 'sun-moon',
 			icon: iconSunMoon,
-			title: __( 'Sun and moon', 'lamplighter' ),
+			label: __( 'Sun and moon', 'lamplighter' ),
 		},
 		{
 			value: 'lamp',
 			icon: iconLamp,
-			title: __( 'Lamp', 'lamplighter' ),
+			label: __( 'Lamp', 'lamplighter' ),
 		},
 		{
 			value: 'contrast',
 			icon: iconContrast,
-			title: __( 'Contrast', 'lamplighter' ),
+			label: __( 'Contrast', 'lamplighter' ),
 		},
 	];
 
 	return (
 		<>
-			{ /* The text label's position is a block setting, as in the Search
-			block; Preview is a view state in a group of its own, like the
-			Custom HTML block's. */ }
-			<BlockControls group="block">
-				<ToolbarGroup>
-					<ToolbarDropdownMenu
-						icon={
-							displays.find( ( d ) => d.value === currentDisplay )
-								?.icon
-						}
-						label={ __( 'Display', 'lamplighter' ) }
-						controls={ displays.map( ( option ) => ( {
-							title: option.title,
-							icon: option.icon,
-							role: 'menuitemradio',
-							isActive: currentDisplay === option.value,
-							onClick: () => setDisplay( option.value ),
-						} ) ) }
-					/>
-				</ToolbarGroup>
-			</BlockControls>
-			{ /* The icon set, beside Display. Core puts everything in one
-			BlockControls group in a single toolbar group, so this goes in the
-			default slot (right after “block”), which keeps its own group and
-			so a line between them. There's no icon to choose with Text only. */ }
-			{ display !== 'text' && (
-				<BlockControls>
-					<ToolbarGroup>
-						<ToolbarDropdownMenu
-							icon={
-								iconSets.find( ( set ) => set.value === icon )
-									?.icon ?? iconSunMoon
-							}
-							label={ __( 'Icon', 'lamplighter' ) }
-							controls={ iconSets.map( ( option ) => ( {
-								title: option.title,
-								icon: option.icon,
-								role: 'menuitemradio',
-								isActive: icon === option.value,
-								onClick: () =>
-									setAttributes( { icon: option.value } ),
-							} ) ) }
-						/>
-					</ToolbarGroup>
-				</BlockControls>
-			) }
+			{ /* Preview is a view state, so it stays in the toolbar, as the
+			Custom HTML block's; the settings are in the sidebar, as the Search
+			block's in 7.2. */ }
 			<BlockControls group="other">
 				<ToolbarGroup>
 					<ToolbarButton
@@ -524,11 +441,46 @@ export default function Edit( { attributes, setAttributes } ) {
 					</ToolbarButton>
 				</ToolbarGroup>
 			</BlockControls>
-			{ /* Site settings, so only for administrators, as core's site
-			blocks; others get the block's own controls in the toolbar. */ }
+			<InspectorControls>
+				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
+					<VStack spacing={ 4 }>
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Display', 'lamplighter' ) }
+							value={ currentDisplay }
+							options={ displays }
+							onChange={ setDisplay }
+						/>
+						{ display !== 'text' && (
+							<ToggleGroupControl
+								__next40pxDefaultSize
+								__nextHasNoMarginBottom
+								isBlock
+								label={ __( 'Icon', 'lamplighter' ) }
+								value={ icon }
+								onChange={ ( value ) =>
+									setAttributes( { icon: value } )
+								}
+							>
+								{ iconSets.map( ( option ) => (
+									<ToggleGroupControlOptionIcon
+										key={ option.value }
+										value={ option.value }
+										icon={ option.icon }
+										label={ option.label }
+									/>
+								) ) }
+							</ToggleGroupControl>
+						) }
+					</VStack>
+				</PanelBody>
+			</InspectorControls>
+			{ /* Site-wide, so only for administrators, as core's site
+			blocks. */ }
 			{ canManage && (
 				<InspectorControls>
-					<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
+					<PanelBody title={ __( 'Palettes', 'lamplighter' ) }>
 						<VStack spacing={ 4 }>
 							<fieldset className="lamplighter-group">
 								<BaseControl.VisualLabel as="legend">
