@@ -85,6 +85,10 @@ On your site, one setting: the palette to switch to and whether to follow the vi
 
 In the visitor’s browser, their choice of light or dark, in local storage. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again. No cookies are set and nothing is sent anywhere.
 
+= What happens when I delete the plugin? =
+
+Its setting is removed. Visitors’ choices stay in their browsers, where they do nothing without the plugin.
+
 = What if a visitor has JavaScript turned off? =
 
 They still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript.

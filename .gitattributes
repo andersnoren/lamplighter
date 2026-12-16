@@ -1,0 +1,5 @@
+# Left out of release ZIPs (git archive). The source in src/ and
+# assets/head.js stays in, so the built files can be read and rebuilt.
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/blueprints export-ignore
