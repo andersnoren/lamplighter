@@ -35,7 +35,7 @@ It works with block themes. Lamplighter switches to one of the theme’s color v
 
 ## The palettes
 
-![The palette picker in the Site Editor, with dark palettes listed before light ones](.wordpress-org/screenshot-3.png)
+![The palette picker in the Site Editor: dark palettes, then light ones, then Create custom palette](.wordpress-org/screenshot-3.png)
 
 The Palettes panel in the block’s settings applies to the whole site. Only administrators see it, and it’s saved with the editor’s Save button, under Site.
 
