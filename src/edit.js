@@ -45,7 +45,13 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { arrowUpRight, check, pullLeft, pullRight } from '@wordpress/icons';
+import {
+	arrowUpRight,
+	check,
+	pullLeft,
+	pullRight,
+	styles as iconContrast,
+} from '@wordpress/icons';
 
 // The Display menu's icons, drawn like core's pullLeft: the block stands for
 // the toggle's icon, the lines for its text.
@@ -78,19 +84,6 @@ const iconLamp = (
 		strokeLinejoin="round"
 	>
 		<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-	</svg>
-);
-const iconContrast = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
-		<circle
-			cx="8"
-			cy="8"
-			r="6"
-			style={ { fill: 'none' } }
-			stroke="currentColor"
-			strokeWidth="1"
-		/>
-		<path d="M8 14C4.69 14 2 11.31 2 8S4.69 2 8 2z" />
 	</svg>
 );
 
