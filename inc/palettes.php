@@ -299,19 +299,33 @@ function lamplighter_get_options() {
 
 /**
  * Clears page caches when the site-wide settings change, since cached pages
- * carry the colors' CSS inline. Covers the common cache plugins; hosts can
- * hook in through the lamplighter_clear_caches action.
+ * carry the colors' CSS inline. WordPress has no shared signal for this, so it
+ * calls the purge of each common cache plugin and host that is present (the
+ * calls The Cache Purger plugin also uses). Other hosts can hook in through
+ * the lamplighter_clear_caches action.
  */
 function lamplighter_clear_caches() {
-	foreach ( array( 'wp_cache_clear_cache', 'w3tc_flush_all', 'rocket_clean_domain', 'sg_cachepress_purge_cache' ) as $function ) {
-		if ( function_exists( $function ) ) {
-			$function();
+	$functions = array( 'wp_cache_clear_cache', 'w3tc_flush_all', 'rocket_clean_domain', 'sg_cachepress_purge_cache', 'wpo_cache_flush', 'pantheon_wp_clear_edge_all', 'WpeCommon::purge_memcached', 'WpeCommon::purge_varnish_cache' );
+	foreach ( $functions as $function ) {
+		if ( is_callable( $function ) ) {
+			call_user_func( $function );
 		}
 	}
 	if ( class_exists( 'autoptimizeCache' ) ) {
 		autoptimizeCache::clearall();
 	}
-	foreach ( array( 'litespeed_purge_all', 'wpfc_clear_all_cache', 'cache_enabler_clear_complete_cache', 'breeze_clear_all_cache', 'wphb_clear_page_cache', 'rt_nginx_helper_purge_all', 'lamplighter_clear_caches' ) as $action ) {
+	if ( class_exists( '\SpeedyCache\Delete' ) ) {
+		\SpeedyCache\Delete::run( array() );
+	}
+	global $kinsta_cache;
+	if ( isset( $kinsta_cache->kinsta_cache_purge ) && method_exists( $kinsta_cache->kinsta_cache_purge, 'purge_complete_caches' ) ) {
+		$kinsta_cache->kinsta_cache_purge->purge_complete_caches();
+	}
+	if ( class_exists( '\WPaaS\Cache' ) ) {
+		add_action( 'shutdown', array( '\WPaaS\Cache', 'ban' ), PHP_INT_MAX ); // GoDaddy.
+	}
+	$actions = array( 'litespeed_purge_all', 'wpfc_clear_all_cache', 'cache_enabler_clear_complete_cache', 'breeze_clear_all_cache', 'wphb_clear_page_cache', 'rt_nginx_helper_purge_all', 'jetpack_boost_clear_page_cache_all', 'epc_purge', 'lamplighter_clear_caches' );
+	foreach ( $actions as $action ) {
 		do_action( $action ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
 	}
 }
