@@ -545,6 +545,8 @@ function lamplighter_register_setting() {
 									),
 									'background' => array( 'type' => array( 'string', 'null' ) ),
 									'text'       => array( 'type' => array( 'string', 'null' ) ),
+									// The palette they were made from, for Reset colors.
+									'from'       => array( 'type' => array( 'string', 'null' ) ),
 								),
 								'additionalProperties' => false,
 							),
@@ -576,6 +578,7 @@ function lamplighter_sanitize_options( $options ) {
 			'colors'     => array(),
 			'background' => $hex( $colors['background'] ?? null ),
 			'text'       => $hex( $colors['text'] ?? null ),
+			'from'       => is_string( $colors['from'] ?? null ) && preg_match( '/^[\w-]+$/', $colors['from'] ) ? $colors['from'] : null,
 		);
 		foreach ( (array) ( $colors['colors'] ?? array() ) as $slug => $color ) {
 			if ( preg_match( '/^[\w-]+$/', $slug ) && $hex( $color ) ) {

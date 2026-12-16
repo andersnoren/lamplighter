@@ -212,8 +212,9 @@ function ColorRow( { name, color, onChange } ) {
  * @param {{slug: string, name: string, color: string}[]} props.colors   Colors.
  * @param {(slug: string, color: string) => void}         props.onChange Called with a changed color.
  * @param {() => void}                                    props.onReset  Resets the group.
+ * @param {boolean}                                       props.changed  Whether it differs from where it started.
  */
-function ColorGroup( { label, colors, onChange, onReset } ) {
+function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 	const id = useId();
 	return (
 		<div role="group" aria-labelledby={ id } className="lamplighter-group">
@@ -233,6 +234,7 @@ function ColorGroup( { label, colors, onChange, onReset } ) {
 						{
 							title: __( 'Reset colors', 'lamplighter' ),
 							onClick: onReset,
+							isDisabled: ! changed,
 						},
 					] }
 				/>
@@ -272,6 +274,8 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			list: info.custom,
 		},
 	].filter( ( group ) => group.list.length );
+	const same = ( a, b ) =>
+		( a ?? '' ).toLowerCase() === ( b ?? '' ).toLowerCase();
 	const raw = [
 		{ slug: 'background', name: __( 'Background', 'lamplighter' ) },
 		{ slug: 'text', name: __( 'Text', 'lamplighter' ) },
@@ -294,6 +298,13 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 							colors: { ...own.colors, [ slug ]: color },
 						} )
 					}
+					changed={ group.list.some(
+						( color ) =>
+							! same(
+								own.colors[ color.slug ] ?? color.color,
+								start.colors[ color.slug ] ?? color.color
+							)
+					) }
 					onReset={ () => {
 						const colors = { ...own.colors };
 						group.list.forEach( ( color ) => {
@@ -313,6 +324,13 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 					onChange={ ( slug, color ) =>
 						onChange( { ...own, [ slug ]: color } )
 					}
+					changed={ raw.some(
+						( role ) =>
+							! same(
+								own[ role.slug ] ?? info[ role.slug ].raw,
+								start[ role.slug ] ?? info[ role.slug ].raw
+							)
+					) }
 					onReset={ () => {
 						const changes = {};
 						raw.forEach( ( role ) => {

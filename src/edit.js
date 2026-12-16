@@ -405,10 +405,16 @@ export default function Edit( { attributes, setAttributes } ) {
 			alternate: 'own',
 			own: { ...options.own, [ info.stylesheet ]: colors },
 		} );
-	// Choosing them the first time makes them from the palette chosen now and
-	// turns on the preview, since they're about to be edited.
+	// Choosing it the first time makes it from the palette chosen now
+	// (remembered for Reset colors) and turns on the preview, since it's about
+	// to be edited.
 	const chooseOwn = () => {
-		setOwn( own ?? startingPoint( alternateItem, info ) );
+		setOwn(
+			own ?? {
+				...startingPoint( alternateItem, info ),
+				from: alternateItem?.id ?? null,
+			}
+		);
 		if ( ! own ) {
 			setPreview( true );
 		}
@@ -710,7 +716,15 @@ export default function Edit( { attributes, setAttributes } ) {
 								<OwnColors
 									info={ info }
 									own={ own }
-									start={ startingPoint( automatic, info ) }
+									start={ startingPoint(
+										own?.from === undefined
+											? automatic
+											: choices.find(
+													( palette ) =>
+														palette.id === own.from
+												),
+										info
+									) }
 									palette={ ownItem }
 									onChange={ setOwn }
 								/>
