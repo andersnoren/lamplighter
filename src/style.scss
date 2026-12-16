@@ -98,9 +98,8 @@
 }
 
 // The dark icon when the dark colors are showing: pressing it brings back the
-// light.
-:root[data-lamplighter="dark"] .wp-block-lamplighter-dark-mode-toggle__icon,
-.wp-block-lamplighter-dark-mode-toggle__button.is-dark .wp-block-lamplighter-dark-mode-toggle__icon {
+// light. (The editor's Preview uses an is-dark class instead; see editor.scss.)
+:root[data-lamplighter="dark"] .wp-block-lamplighter-dark-mode-toggle__icon {
 	-webkit-mask-image: var(--lamplighter-icon-dark);
 	mask-image: var(--lamplighter-icon-dark);
 }

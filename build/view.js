@@ -1,1 +1,0 @@
-(()=>{const e=".wp-block-lamplighter-dark-mode-toggle__button";function t(){const t="dark"===window.lamplighter?.get();document.querySelectorAll(`${e}[aria-pressed]`).forEach(e=>{e.setAttribute("aria-pressed",t?"true":"false")})}document.addEventListener("click",t=>{t.target.closest(e)&&window.lamplighter?.toggle()}),document.addEventListener("lamplighter",t),t()})();

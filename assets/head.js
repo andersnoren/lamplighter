@@ -7,7 +7,9 @@
  * else has to happen to switch the colors, apart from the theme-color tags,
  * which take the chosen palette's background.
  *
- * window.lamplighter (get, set, toggle) is what the block's button calls.
+ * window.lamplighter (get, set, toggle) is what the block's button calls. The
+ * button's click handler and its aria-pressed are here too, so the toggle
+ * works as soon as it's drawn and needs no script file of its own.
  * The choice is kept in localStorage, not a cookie, so cached pages are the
  * same for everyone.
  */
@@ -15,6 +17,7 @@
 	var root  = document.documentElement;
 	var key   = 'lamplighter';
 	var query = window.matchMedia( '(prefers-color-scheme: dark)' );
+	var button = '.wp-block-lamplighter-dark-mode-toggle__button';
 
 	function stored() {
 		try {
@@ -25,8 +28,18 @@
 		}
 	}
 
+	// Every toggle's aria-pressed follows the colors. Toggles with a text for
+	// each state have no aria-pressed; their name changes instead.
+	function pressed() {
+		var buttons = document.querySelectorAll( button + '[aria-pressed]' );
+		for ( var i = 0; i < buttons.length; i++ ) {
+			buttons[ i ].setAttribute( 'aria-pressed', root.getAttribute( 'data-lamplighter' ) === 'dark' ? 'true' : 'false' );
+		}
+	}
+
 	function apply( scheme ) {
 		root.setAttribute( 'data-lamplighter', scheme );
+		pressed();
 		// The theme-color tags printed just before this script.
 		if ( config.colors ) {
 			[].forEach.call( document.querySelectorAll( 'meta[name="theme-color"]' ), function ( meta ) {
@@ -62,6 +75,18 @@
 		function ( event ) {
 			if ( event.key === key ) {
 				apply( initial() );
+			}
+		}
+	);
+
+	// The toggles are drawn after this script runs.
+	document.addEventListener( 'DOMContentLoaded', pressed );
+
+	document.addEventListener(
+		'click',
+		function ( event ) {
+			if ( event.target.closest && event.target.closest( button ) ) {
+				window.lamplighter.toggle();
 			}
 		}
 	);

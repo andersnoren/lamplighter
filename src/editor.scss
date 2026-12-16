@@ -155,3 +155,10 @@ div.lamplighter-item {
 	flex-shrink: 0;
 	color: #757575;
 }
+
+// The dark icon while Preview shows the palette to switch to. The editor
+// doesn't set data-lamplighter, so edit.js adds is-dark to the button instead.
+.wp-block-lamplighter-dark-mode-toggle__button.is-dark .wp-block-lamplighter-dark-mode-toggle__icon {
+	-webkit-mask-image: var(--lamplighter-icon-dark);
+	mask-image: var(--lamplighter-icon-dark);
+}
