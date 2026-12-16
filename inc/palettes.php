@@ -18,8 +18,11 @@ function lamplighter_extract_colors( $data ) {
 	foreach ( $data as $key => $value ) {
 		if ( 'color' === $key ) {
 			$out[ $key ] = is_array( $value ) ? array_diff_key( $value, array( 'duotone' => 0 ) ) : $value;
-		} elseif ( is_array( $value ) && lamplighter_extract_colors( $value ) ) {
-			$out[ $key ] = lamplighter_extract_colors( $value );
+		} elseif ( is_array( $value ) ) {
+			$colors = lamplighter_extract_colors( $value );
+			if ( $colors ) {
+				$out[ $key ] = $colors;
+			}
 		}
 	}
 	return $out;
@@ -42,6 +45,10 @@ function lamplighter_get_palettes() {
 		'title' => _x( 'Default', 'palette name', 'lamplighter' ),
 	) + $theme;
 	foreach ( array_merge( array( $theme ), WP_Theme_JSON_Resolver::get_style_variations() ) as $variation ) {
+		// Variations with no palette (fonts only, say) have nothing to switch.
+		if ( empty( $variation['settings']['color']['palette'] ) ) {
+			continue;
+		}
 		$data = lamplighter_extract_colors(
 			array(
 				'settings' => $variation['settings'] ?? array(),
