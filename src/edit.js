@@ -415,7 +415,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					</ToolbarButton>
 				</ToolbarGroup>
 			</BlockControls>
-			<InspectorControls>
+			<InspectorControls group="content">
 				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
 					<VStack spacing={ 4 }>
 						<SelectControl
@@ -453,7 +453,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			{ /* Site-wide, so only for administrators, as core's site
 			blocks. */ }
 			{ canManage && (
-				<InspectorControls>
+				<InspectorControls group="content">
 					<PanelBody title={ __( 'Palettes', 'lamplighter' ) }>
 						<VStack spacing={ 4 }>
 							<fieldset className="lamplighter-group">
