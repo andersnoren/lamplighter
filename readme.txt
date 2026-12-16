@@ -18,6 +18,8 @@ Requires a block theme with at least two color palettes, such as a light one and
 
 Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
 
+The lamplighters lit the street lamps at dusk and put them out again at dawn. This plugin does the same for your site’s colors.
+
 = How it works =
 
 * **Your theme’s palettes.** Pick the palette to switch to in the block’s settings. Until you do, Lamplighter picks one for you: the palette that looks most like your site with the lights turned down.
@@ -99,10 +101,12 @@ They still get the palette that matches their system setting, if the toggle foll
 
 Yes. With the Button style, the toggle uses your theme’s `elements.button` styles, hover included. For the plain style, a theme can add hover styles in `theme.json`:
 
-    "styles": {
-        "blocks": {
-            "lamplighter/dark-mode-toggle": {
-                "css": "& .wp-block-lamplighter-dark-mode-toggle__button:hover { text-decoration: underline; }"
+    {
+        "styles": {
+            "blocks": {
+                "lamplighter/dark-mode-toggle": {
+                    "css": "& .wp-block-lamplighter-dark-mode-toggle__button:hover { text-decoration: underline; }"
+                }
             }
         }
     }
