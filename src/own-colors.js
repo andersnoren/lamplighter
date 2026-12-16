@@ -11,6 +11,8 @@ import { __ } from '@wordpress/i18n';
 import { ContrastChecker } from '@wordpress/block-editor';
 import * as components from '@wordpress/components';
 
+import guess from './guess';
+
 /**
  * A hex color's relative luminance (0–1), or null for anything else.
  *
@@ -100,22 +102,49 @@ export function ownPalette( own, info ) {
 
 /**
  * Where your own colors start: a copy of the palette chosen now, if it's one
- * of the theme's, otherwise the site's colors as they are.
+ * of the theme's, otherwise a guess at the other side from the site's colors.
  *
  * @param {Object|undefined} from The palette chosen now.
  * @param {Object}           info The site's palette and color roles.
  * @return {Object} Colors to save.
  */
 export function startingPoint( from, info ) {
+	const site = Object.fromEntries(
+		[ ...info.theme, ...info.custom ].map( ( color ) => [
+			color.slug,
+			color.color,
+		] )
+	);
+	if ( from?.palette ) {
+		return {
+			colors: Object.fromEntries(
+				Object.keys( site ).map( ( slug ) => [
+					slug,
+					from.palette[ slug ] ?? site[ slug ],
+				] )
+			),
+			background: null,
+			text: null,
+		};
+	}
+	const role = ( name ) => info[ name ].raw ?? site[ info[ name ].slug ];
+	const guessed = guess(
+		{
+			...site,
+			'lamplighter-background': role( 'background' ),
+			'lamplighter-text': role( 'text' ),
+		},
+		role( 'background' ),
+		role( 'text' )
+	);
 	return {
 		colors: Object.fromEntries(
-			[ ...info.theme, ...info.custom ].map( ( color ) => [
-				color.slug,
-				from?.palette?.[ color.slug ] ?? color.color,
-			] )
+			Object.keys( site ).map( ( slug ) => [ slug, guessed[ slug ] ] )
 		),
-		background: null,
-		text: null,
+		background: info.background.raw
+			? guessed[ 'lamplighter-background' ]
+			: null,
+		text: info.text.raw ? guessed[ 'lamplighter-text' ] : null,
 	};
 }
 
