@@ -120,10 +120,6 @@ Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.s
 3. Pick which of your theme’s palettes to switch to, or let Lamplighter choose.
 4. Show an icon, text or both, choose between two icons, and use your theme’s button style.
 
-== Privacy ==
-
-Lamplighter keeps a visitor’s choice of light or dark in their browser’s local storage, and only when it differs from their system setting. It sets no cookies, sends nothing anywhere and stores nothing about visitors on your site.
-
 == Credits ==
 
 * The banner uses “Lantaarnopsteker” (The Lamplighter), a woodcut by Dirck de Bray from between 1635 and 1694. The original is in the Rijksmuseum, object RP-P-OB-30.866, and is in the public domain (CC0).
