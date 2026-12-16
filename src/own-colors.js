@@ -304,34 +304,47 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 	].filter( ( group ) => group.list.length );
 	// What the theme's styles put on what, with the WCAG AA minimum for each
 	// (3:1 for headings, as large text).
+	// A role's color by name (Contrast), or its value when it's a fixed color.
+	const colorName = ( role ) =>
+		[ ...info.theme, ...info.custom ].find(
+			( color ) => color.slug === info[ role ].slug
+		)?.name ??
+		info[ role ].raw ??
+		'';
 	const hard = [
 		{
 			name: __( 'Text', 'lamplighter' ),
 			color: palette.text,
 			on: palette.background,
+			roles: [ 'text', 'background' ],
 			min: 4.5,
 		},
 		{
 			name: __( 'Links', 'lamplighter' ),
 			color: palette.accent,
 			on: palette.background,
+			roles: [ 'accent', 'background' ],
 			min: 4.5,
 		},
 		{
 			name: __( 'Headings', 'lamplighter' ),
 			color: palette.heading,
 			on: palette.background,
+			roles: [ 'heading', 'background' ],
 			min: 3,
 		},
 		{
 			name: __( 'Buttons', 'lamplighter' ),
 			color: palette.buttonText,
 			on: palette.buttonBack,
+			roles: [ 'buttonText', 'buttonBack' ],
 			min: 4.5,
 		},
 	]
 		.map( ( item ) => ( {
 			...item,
+			front: colorName( item.roles[ 0 ] ),
+			back: colorName( item.roles[ 1 ] ),
 			ratio:
 				item.color && item.on ? contrast( item.color, item.on ) : null,
 		} ) )
@@ -387,9 +400,14 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 						{ hard.map( ( item ) => (
 							<li key={ item.name }>
 								{ sprintf(
-									/* translators: 1: What's hard to read, such as Links. 2: Its contrast ratio, such as 2.1. */
-									__( '%1$s (%2$s:1)', 'lamplighter' ),
+									/* translators: 1: What's hard to read, such as Links. 2: The color it's in, such as Contrast. 3: The color it's on, such as Base. 4: Their contrast ratio, such as 2.1. */
+									__(
+										'%1$s: %2$s on %3$s (%4$s:1)',
+										'lamplighter'
+									),
 									item.name,
+									item.front,
+									item.back,
 									item.ratio.toFixed( 1 )
 								) }
 							</li>
