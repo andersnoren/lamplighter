@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
 	BaseControl,
+	Button,
 	ExternalLink,
 	Dropdown,
 	FlexItem,
@@ -587,21 +588,23 @@ export default function Edit( { attributes, setAttributes } ) {
 			{ /* Preview is a view state, so it stays in the toolbar, as the
 			Custom HTML block's; the settings are in the sidebar, as the Search
 			block's in 7.2. */ }
-			<BlockControls group="other">
-				<ToolbarGroup>
-					<ToolbarButton
-						isPressed={ preview }
-						onClick={ () => setPreview( ! preview ) }
-						label={ __(
-							'Preview the palette to switch to',
-							'lamplighter'
-						) }
-						showTooltip
-					>
-						{ __( 'Preview', 'lamplighter' ) }
-					</ToolbarButton>
-				</ToolbarGroup>
-			</BlockControls>
+			{ alternateItem && (
+				<BlockControls group="other">
+					<ToolbarGroup>
+						<ToolbarButton
+							isPressed={ preview }
+							onClick={ () => setPreview( ! preview ) }
+							label={ __(
+								'Preview the palette to switch to',
+								'lamplighter'
+							) }
+							showTooltip
+						>
+							{ __( 'Preview', 'lamplighter' ) }
+						</ToolbarButton>
+					</ToolbarGroup>
+				</BlockControls>
+			) }
 			<InspectorControls group="content">
 				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
 					<VStack spacing={ 4 } className="lamplighter-stack">
@@ -801,36 +804,77 @@ export default function Edit( { attributes, setAttributes } ) {
 					</PanelBody>
 				</InspectorControls>
 			) }
-			<div { ...blockProps }>
-				<span
-					className={ [
-						'wp-block-lamplighter-dark-mode-toggle__button',
-						// The Button style: the theme's button element styles.
-						attributes.className?.includes( 'is-style-button' ) &&
-							'wp-element-button',
-						borderProps.className,
-						display !== 'icon' && 'has-text',
-						isDark && 'is-dark',
-					]
-						.filter( Boolean )
-						.join( ' ' ) }
-					style={ buttonStyle }
-				>
-					{ display === 'both' &&
-						labelPosition === 'before' &&
-						labelText }
-					{ display !== 'text' && (
-						<span
-							className="wp-block-lamplighter-dark-mode-toggle__icon"
-							style={ iconStyle( iconSet ) }
-							aria-hidden="true"
-						/>
-					) }
-					{ ( display === 'text' ||
-						( display === 'both' && labelPosition === 'after' ) ) &&
-						labelText }
-				</span>
-			</div>
+			{ ! alternateItem && (
+				// Nothing to switch to yet, so nothing on the site either: core's
+				// placeholder, as blocks that need setting up show (Navigation
+				// with no menu), with the way to set it up.
+				<div { ...blockProps }>
+					<Placeholder
+						icon={ blockIcon }
+						label={ __( 'Dark Mode Toggle', 'lamplighter' ) }
+						instructions={
+							( ! canMakeOwn &&
+								__(
+									'There’s no palette to switch to yet. An administrator can create a custom palette in this block’s settings.',
+									'lamplighter'
+								) ) ||
+							( choices.length &&
+								__(
+									'Choose a palette to switch to in this block’s settings, or create a custom palette. Until then, the toggle isn’t shown on your site.',
+									'lamplighter'
+								) ) ||
+							__(
+								'Your theme has no palette to switch to. Create a custom palette, and the toggle shows on your site.',
+								'lamplighter'
+							)
+						}
+					>
+						{ canMakeOwn && (
+							<Button
+								__next40pxDefaultSize
+								variant="primary"
+								onClick={ chooseOwn }
+							>
+								{ __( 'Create custom palette', 'lamplighter' ) }
+							</Button>
+						) }
+					</Placeholder>
+				</div>
+			) }
+			{ alternateItem && (
+				<div { ...blockProps }>
+					<span
+						className={ [
+							'wp-block-lamplighter-dark-mode-toggle__button',
+							// The Button style: the theme's button element styles.
+							attributes.className?.includes(
+								'is-style-button'
+							) && 'wp-element-button',
+							borderProps.className,
+							display !== 'icon' && 'has-text',
+							isDark && 'is-dark',
+						]
+							.filter( Boolean )
+							.join( ' ' ) }
+						style={ buttonStyle }
+					>
+						{ display === 'both' &&
+							labelPosition === 'before' &&
+							labelText }
+						{ display !== 'text' && (
+							<span
+								className="wp-block-lamplighter-dark-mode-toggle__icon"
+								style={ iconStyle( iconSet ) }
+								aria-hidden="true"
+							/>
+						) }
+						{ ( display === 'text' ||
+							( display === 'both' &&
+								labelPosition === 'after' ) ) &&
+							labelText }
+					</span>
+				</div>
+			) }
 		</>
 	);
 }
