@@ -1,6 +1,6 @@
 /**
  * A first guess at dark colors (or light ones, for a dark site) from the
- * site's palette, for your own colors when the theme has no palette to start
+ * site's palette, for the custom palette when the theme has no palette to start
  * from. It works in OKLCH, where lightness looks even:
  *
  * - Neutral colors (grays, off-whites, near-blacks) move along a line that

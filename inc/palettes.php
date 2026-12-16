@@ -87,7 +87,7 @@ function lamplighter_get_palettes() {
 	$own = lamplighter_get_own_palette();
 	if ( $own ) {
 		$palettes['own'] = array(
-			'title' => __( 'Your own colors', 'lamplighter' ),
+			'title' => __( 'Custom palette', 'lamplighter' ),
 			'data'  => $own,
 		);
 	}
@@ -469,11 +469,11 @@ function lamplighter_editor_settings( $settings ) {
 			'same'      => 'current' !== $id && lamplighter_is_current( $state, $current ),
 			// For the preview in the editor.
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
-			// All its colors by slug, to start your own colors from.
+			// All its colors by slug, to start a custom palette from.
 			'palette'   => $state['colors'] ?? array(),
 		);
 	}
-	// For your own colors: the site's palette by origin, and which colors the
+	// For the custom palette: the site's palette by origin, and which colors the
 	// background, text and links use (or their raw values).
 	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
 	$slugs = array_column( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ), 'slug' );

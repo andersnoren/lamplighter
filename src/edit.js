@@ -4,7 +4,7 @@
  * option. The toolbar sets the text label's position and previews the switch;
  * the text is typed on the canvas.
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	BlockControls,
 	InspectorControls,
@@ -192,7 +192,7 @@ function PaletteItem( { palette, title, end, ...props } ) {
  * @param {Object[]}             props.options     Palettes to choose from.
  * @param {Object}               props.value       The chosen palette.
  * @param {Object}               props.current     The site's current colors.
- * @param {Object|null}          props.own         Your own colors, if made.
+ * @param {Object|null}          props.own         The custom palette, if made.
  * @param {(() => void)|null}    props.onChooseOwn Chooses or makes your own
  *                                                 colors (null: not offered).
  * @param {(id: string) => void} props.onChange    Called with a palette's id.
@@ -299,7 +299,10 @@ function PaletteDropdown( {
 										</span>
 									</HStack>
 								) : (
-									__( 'Make your own colors…', 'lamplighter' )
+									__(
+										'Make a custom palette…',
+										'lamplighter'
+									)
 								) }
 							</MenuItem>
 						</MenuGroup>
@@ -464,9 +467,29 @@ export default function Edit( { attributes, setAttributes } ) {
 		);
 	}
 
+	// The site's colors by name: a palette they match, or the one they share
+	// the most colors with, as edited (changes under Styles).
+	const nearest = all
+		.filter(
+			( palette ) => palette.id !== 'current' && palette.id !== 'own'
+		)
+		.map( ( palette ) => ( {
+			palette,
+			shared: Object.keys( current.palette ?? {} ).filter(
+				( slug ) =>
+					palette.palette?.[ slug ] === current.palette[ slug ]
+			).length,
+		} ) )
+		.sort( ( a, b ) => b.shared - a.shared )[ 0 ];
 	const currentName =
 		all.find( ( palette ) => palette.same )?.title ??
-		__( 'Custom', 'lamplighter' );
+		( nearest?.shared
+			? sprintf(
+					/* translators: %s: The name of a palette, such as Default. */
+					__( '%s (edited)', 'lamplighter' ),
+					nearest.palette.title
+				)
+			: __( 'Edited', 'lamplighter' ) );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the

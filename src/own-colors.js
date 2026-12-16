@@ -1,5 +1,5 @@
 /**
- * Your own colors: the palette the site owner makes for the toggle to switch
+ * The custom palette: the one the site owner makes for the toggle to switch
  * to, edited in the Palettes panel.
  *
  * Core's palette editor (`__experimentalPaletteEdit`, the one under Styles →
@@ -51,7 +51,7 @@ function merged( own, info ) {
 }
 
 /**
- * Your own colors as a palette for the picker and the preview, built in the
+ * The custom palette for the picker and the preview, built in the
  * editor so changes show at once. Null when nothing is saved for the theme.
  *
  * @param {Object|undefined} own  Saved colors for this theme.
@@ -89,7 +89,7 @@ export function ownPalette( own, info ) {
 	} );
 	return {
 		id: 'own',
-		title: __( 'Your own colors', 'lamplighter' ),
+		title: __( 'Custom palette', 'lamplighter' ),
 		colors: list.slice( 0, 6 ).map( ( color ) => color.color ),
 		palette: map,
 		luminance: lightness,
@@ -101,7 +101,7 @@ export function ownPalette( own, info ) {
 }
 
 /**
- * Where your own colors start: a copy of the palette chosen now, if it's one
+ * Where the custom palette starts: a copy of the palette chosen now, if it's one
  * of the theme's, otherwise a guess at the other side from the site's colors.
  *
  * @param {Object|undefined} from The palette chosen now.
@@ -166,7 +166,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 		return (
 			<p className="components-base-control__help">
 				{ __(
-					'Your own colors can’t be edited in this version of WordPress.',
+					'The custom palette can’t be edited in this version of WordPress.',
 					'lamplighter'
 				) }
 			</p>
