@@ -2,16 +2,16 @@
 // color, and the button (a <span> in the editor), which takes the border,
 // padding and block gap and inherits the rest. The Button style adds core's
 // wp-element-button class, so the theme's button element styles take over.
-// Placeholder icons until Anders delivers the final ones. Each set has an icon
-// for the light colors (what pressing does: turn the lights off) and one for
-// the dark.
-$moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z'/%3E%3C/svg%3E");
-$sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4.5'/%3E%3Cpath d='M12 1.5v2M12 20.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M1.5 12h2M20.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4'/%3E%3C/svg%3E");
+// Each set has an icon for the light colors (what pressing does: turn the
+// lights off) and one for the dark. Sun, moon and contrast are Anders's (Figma
+// “Lamplighter”, 32px grid); the lamp is still a placeholder.
+$moon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.51 3.51C12.89 5.59 12.83 7.81 13.36 9.91C13.89 12.02 14.98 13.95 16.52 15.48C18.05 17.02 19.98 18.11 22.09 18.64C24.19 19.17 26.41 19.11 28.49 18.49C27.88 20.47 26.78 22.26 25.28 23.69C23.77 25.12 21.93 26.13 19.92 26.64C17.91 27.14 15.8 27.11 13.8 26.56C11.81 26.01 9.99 24.95 8.52 23.48C7.05 22.01 5.99 20.19 5.44 18.2C4.89 16.2 4.86 14.09 5.36 12.08C5.87 10.07 6.88 8.23 8.31 6.72C9.74 5.22 11.53 4.12 13.51 3.51Z'/%3E%3C/svg%3E");
+$sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 5V2M16 27v3M5 16H2M27 16h3M8 8 6 6M8 24l-2 2M24 8l2-2M24 24l2 2'/%3E%3Ccircle cx='16' cy='16' r='7'/%3E%3C/svg%3E");
 
 $lamp-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z'/%3E%3C/svg%3E");
 $lamp-on: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4'/%3E%3Cpath d='M12 5a5 5 0 0 0-2.9 9.1c.5.4.9 1 .9 1.6v.3h4v-.3c0-.6.4-1.2.9-1.6A5 5 0 0 0 12 5z'/%3E%3Cpath d='M12 1v1M4.2 4.2l.7.7M19.8 4.2l-.7.7M2 11h1M21 11h1' fill='none'/%3E%3C/svg%3E");
-$contrast-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 1 0 16z'/%3E%3C/svg%3E");
-$contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 0 0 0 16z'/%3E%3C/svg%3E");
+$contrast-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' %3E%3Ccircle cx='16' cy='16' r='12' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M16 28C9.37 28 4 22.63 4 16S9.37 4 16 4z' fill='%23000'/%3E%3C/svg%3E");
+$contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' %3E%3Ccircle cx='16' cy='16' r='12' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M16 28c6.63 0 12-5.37 12-12S22.63 4 16 4z' fill='%23000'/%3E%3C/svg%3E");
 
 .wp-block-lamplighter-dark-mode-toggle__button {
 	display: inline-flex;

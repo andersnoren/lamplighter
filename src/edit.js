@@ -54,11 +54,19 @@ const displayIcon = (
 		<path d="M15 18H9V6h6v12Z" />
 	</svg>
 );
-// The icon sets in the Display menu, as their light-colors icon. Placeholders
-// until Anders's drawings, like the ones in style.scss.
+// The icon sets in the Display menu, as their light-colors icon, from Anders's
+// drawings (the lamp is still a placeholder).
 const iconSunMoon = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" />
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		viewBox="0 0 32 32"
+		style={ { fill: 'none' } }
+		stroke="currentColor"
+		strokeWidth="2"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+	>
+		<path d="M13.51 3.51C12.89 5.59 12.83 7.81 13.36 9.91C13.89 12.02 14.98 13.95 16.52 15.48C18.05 17.02 19.98 18.11 22.09 18.64C24.19 19.17 26.41 19.11 28.49 18.49C27.88 20.47 26.78 22.26 25.28 23.69C23.77 25.12 21.93 26.13 19.92 26.64C17.91 27.14 15.8 27.11 13.8 26.56C11.81 26.01 9.99 24.95 8.52 23.48C7.05 22.01 5.99 20.19 5.44 18.2C4.89 16.2 4.86 14.09 5.36 12.08C5.87 10.07 6.88 8.23 8.31 6.72C9.74 5.22 11.53 4.12 13.51 3.51Z" />
 	</svg>
 );
 const iconLamp = (
@@ -75,11 +83,16 @@ const iconLamp = (
 	</svg>
 );
 const iconContrast = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path
-			fillRule="evenodd"
-			d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 1.5a6.5 6.5 0 0 1 0 13z"
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+		<circle
+			cx="16"
+			cy="16"
+			r="12"
+			style={ { fill: 'none' } }
+			stroke="currentColor"
+			strokeWidth="2"
 		/>
+		<path d="M16 28C9.37 28 4 22.63 4 16S9.37 4 16 4z" />
 	</svg>
 );
 
