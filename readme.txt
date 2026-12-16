@@ -1,6 +1,6 @@
 === Lamplighter – Dark Mode Toggle for Block Themes ===
 Contributors: Anlino
-Tags: dark mode, night mode, toggle, color scheme, block themes
+Tags: dark mode, night mode, block, color scheme, block themes
 Requires at least: 6.6
 Tested up to: 7.2
 Requires PHP: 7.4
