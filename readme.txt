@@ -117,7 +117,6 @@ Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.s
 2. The same page with the theme’s Evening palette.
 3. Pick which of your theme’s palettes to switch to, or let Lamplighter choose.
 4. Show an icon, text or both, choose between two icons, and use your theme’s button style.
-5. The toggle in its different styles.
 
 == Privacy ==
 
