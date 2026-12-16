@@ -1,5 +1,6 @@
 # Lamplighter – Dark Mode Toggle for Block Themes
 
+[![Try it in WordPress Playground](https://img.shields.io/badge/Try_it_in-WordPress_Playground-3858e9?logo=wordpress&logoColor=white)](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/andersnoren/lamplighter/main/blueprints/blueprint-github.json)
 [![License: GPL v2 or later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/gpl-2.0.html)
 [![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-3858e9?logo=wordpress&logoColor=white)](https://wordpress.org/download/)
 [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/)
@@ -7,8 +8,6 @@
 ![Lamplighter: a dark mode toggle for block themes](.wordpress-org/banner-1544x500.gif)
 
 Lets visitors switch between your block theme’s own light and dark color palettes.
-
-**[Try it in WordPress Playground ↗](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/andersnoren/lamplighter/main/blueprints/blueprint-github.json)**: Ipsum with the toggle in its header, in your browser, nothing to install.
 
 Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
 
