@@ -300,10 +300,7 @@ function PaletteDropdown( {
 										</span>
 									</HStack>
 								) : (
-									__(
-										'Make a custom palette…',
-										'lamplighter'
-									)
+									__( 'Make a custom palette', 'lamplighter' )
 								) }
 							</MenuItem>
 						</MenuGroup>
