@@ -6,16 +6,15 @@ import { addFilter } from '@wordpress/hooks';
 
 import metadata from './block.json';
 import Edit from './edit';
+import icon from './icon';
 import './style.scss';
 import './editor.scss';
 
-registerBlockType(
-	metadata.name,
-	{
-		edit: Edit,
-		save: () => null,
-	}
-);
+registerBlockType( metadata.name, {
+	icon,
+	edit: Edit,
+	save: () => null,
+} );
 
 function allowInNavigation( settings, name ) {
 	if ( name !== 'core/navigation' ) {

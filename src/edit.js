@@ -49,6 +49,8 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
 
+import blockIcon from './icon';
+
 // The icon sets in the sidebar's Icon control, as their light-colors icon:
 // Anders's moon, and core's styles icon for contrast.
 const iconSunMoon = (
@@ -337,7 +339,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		return (
 			<div { ...blockProps }>
 				<Placeholder
-					icon="lightbulb"
+					icon={ blockIcon }
 					label={ __( 'Dark Mode Toggle', 'lamplighter' ) }
 					instructions={ __(
 						'This block needs a block theme with at least two color palettes, such as a light and a dark style variation.',
