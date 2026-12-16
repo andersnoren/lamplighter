@@ -9,9 +9,13 @@
 
 Lets visitors switch between your block theme’s own light and dark color palettes.
 
-Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
+Dark mode that looks like your theme, because it is your theme.
 
-Requires a block theme. If yours has no dark palette, or none you like, create a custom palette in the block’s settings.
+Most dark mode plugins make a dark version of your site by inverting it with filters or by painting it in colors of their own. Lamplighter switches to a dark palette your block theme already comes with, such as one of its style variations, so dark mode looks the way the theme’s designer meant it to: the theme’s own colors, just after dark.
+
+Add the Dark Mode Toggle block to your header and you’re done. No CSS to write and nothing to set up.
+
+Works with any block theme. If yours has no dark palette, or none you like, make your own in the block’s settings.
 
 Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
 
@@ -76,6 +80,8 @@ You can use more than one toggle, for example one in the header and one in the m
 The toggle is a real `<button>`. It tells screen readers whether dark mode is on with `aria-pressed`, works with a keyboard, shows a focus outline, and follows right-to-left languages. The icon-only toggle has a clickable area of at least 44 × 44 pixels.
 
 ## For theme authors
+
+Give your theme a dark style variation, and your users get a dark mode toggle with one block. There’s nothing to build into the theme, and the dark version looks exactly as you designed it.
 
 With the Button style, the toggle uses your theme’s `elements.button` styles, hover included. For the plain style, a theme can add its own styles in `theme.json`:
 
@@ -230,7 +236,7 @@ The code is organized like this:
 - `inc/icons.php` holds the icon sets and the `lamplighter_icons` filter.
 - `assets/head.js` is the small script that sets the palette before the page is drawn. It’s printed inline in the `<head>`, minified, from `assets/head.min.js`.
 - `src/` holds the block’s source, and `build/` the built block. The custom palette’s settings are in `src/own-colors.js`, and the dark (or light) version it starts from is worked out in `src/guess.js`.
-- `blueprints/blueprint.json` sets up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on.
+- Two blueprints set up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on. `.wordpress-org/blueprints/blueprint.json`, for the Live Preview button on WordPress.org, installs Lamplighter from the plugin directory; `blueprints/blueprint-github.json`, for the badge above, installs it from this repository. Change the demo content in both.
 
 ## Support
 

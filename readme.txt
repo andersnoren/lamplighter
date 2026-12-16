@@ -12,9 +12,15 @@ Lets visitors switch between your block theme’s own light and dark color palet
 
 == Description ==
 
-Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
+Dark mode that looks like your theme, because it is your theme.
 
-Requires a block theme. If yours has no dark palette, or none you like, create a custom palette in the block’s settings.
+Most dark mode plugins make a dark version of your site by inverting it with filters or by painting it in colors of their own. Lamplighter switches to a dark palette your block theme already comes with, such as one of its style variations, so dark mode looks the way the theme’s designer meant it to: the theme’s own colors, just after dark.
+
+Add the Dark Mode Toggle block to your header and you’re done. No CSS to write and nothing to set up.
+
+Try it without installing anything: open Live Preview at the top of this page.
+
+Works with any block theme. If yours has no dark palette, or none you like, make your own in the block’s settings.
 
 Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
 
@@ -43,6 +49,10 @@ The lamplighters lit the street lamps at dusk and put them out again at dawn. Th
 = Accessible =
 
 The toggle is a real button. It tells screen readers whether dark mode is on, works with a keyboard, shows a focus outline, and follows right-to-left languages.
+
+= For theme authors =
+
+Give your theme a dark style variation, and your users get a dark mode toggle with one block. There’s nothing to build into the theme, and the dark version looks exactly as you designed it.
 
 == Installation ==
 
@@ -120,48 +130,11 @@ Yes. With the Button style, the toggle uses your theme’s `elements.button` sty
 
 The `<html>` element gets `data-lamplighter="light"` or `data-lamplighter="dark"`, for any other CSS that should follow the toggle.
 
-= Can I switch from my own code? =
+= Can developers extend it? =
 
-Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.set( 'dark' )` switches and remembers the choice, and `window.lamplighter.toggle()` switches to the other one. A `lamplighter` event is fired on `document` with the new value as `event.detail` whenever it changes.
+Yes. The `lamplighter_palettes` filter adds, changes or removes the palettes Lamplighter switches between, and the `lamplighter_icons` filter does the same for the toggle’s icon sets.
 
-= Can a theme or plugin add palettes? =
-
-Yes, with the `lamplighter_palettes` filter. Each palette has a title and its colors in theme.json form:
-
-    add_filter( 'lamplighter_palettes', function ( $palettes ) {
-        $palettes['midnight'] = array(
-            'title' => 'Midnight',
-            'data'  => array(
-                'version'  => 3,
-                'settings' => array(
-                    'color' => array(
-                        'palette' => array(
-                            array( 'slug' => 'base', 'name' => 'Base', 'color' => '#14161a' ),
-                            array( 'slug' => 'contrast', 'name' => 'Contrast', 'color' => '#e8e6e3' ),
-                        ),
-                    ),
-                ),
-            ),
-        );
-        return $palettes;
-    } );
-
-Use the same slugs as the theme’s own palette, so its blocks pick up the new colors.
-
-= Can I use my own icons? =
-
-Yes, with the `lamplighter_icons` filter. Each icon set has a label and two SVGs: one shown on the light colors and one on the dark colors. The icons take the toggle’s text color, so only their shapes count:
-
-    add_filter( 'lamplighter_icons', function ( $icons ) {
-        $icons['lamp'] = array(
-            'label' => 'Lamp',
-            'light' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
-            'dark'  => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
-        );
-        return $icons;
-    } );
-
-The new set shows up under Icon in the block’s settings. The same filter can change or remove the built-in sets, `sun-moon` and `contrast`. A toggle whose set is removed shows the sun and moon, or the first set left.
+In JavaScript, `window.lamplighter` gets, sets and toggles the palette, and a `lamplighter` event is fired on `document` whenever it changes. The [README on GitHub](https://github.com/andersnoren/lamplighter#for-developers) has code examples for all three.
 
 == Screenshots ==
 
