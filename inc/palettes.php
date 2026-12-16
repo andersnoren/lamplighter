@@ -298,7 +298,9 @@ function lamplighter_enqueue() {
 	}
 	$done  = $config['default']['scheme'];
 	$other = $config['alternate']['scheme'];
-	$css   = lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
+	// The toggle (and its menu item in a Navigation block) shows once the head
+	// script has set the attribute, so it's hidden where scripts don't run.
+	$css = ':root:not([data-lamplighter]) :is(.wp-block-lamplighter-dark-mode-toggle,.wp-block-navigation-item:has(>.wp-block-lamplighter-dark-mode-toggle)){display:none}' . lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
 	if ( $config['system'] ) {
 		$css .= "@media (prefers-color-scheme:$other){" . lamplighter_get_css( $config['alternate'], ':root:not([data-lamplighter])' ) . '}';
 	}
