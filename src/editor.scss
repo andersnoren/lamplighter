@@ -55,3 +55,12 @@ div.lamplighter-item {
 	}
 }
 
+
+// An icon set's light icon in the Icon control, drawn as a mask in the text
+// color, as on the front end.
+.lamplighter-icon-preview {
+	display: inline-block;
+	width: 16px;
+	height: 16px;
+	background: currentcolor;
+}

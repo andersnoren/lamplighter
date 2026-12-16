@@ -496,6 +496,15 @@ function lamplighter_editor_settings( $settings ) {
 	);
 	// For users who can't read the site settings through the REST API.
 	$settings['lamplighterOptions'] = lamplighter_get_options();
+	// The icon sets, as the CSS the front end uses.
+	foreach ( lamplighter_get_icons() as $id => $set ) {
+		$settings['lamplighterIcons'][] = array(
+			'id'    => $id,
+			'label' => $set['label'],
+			'light' => 'url("data:image/svg+xml,' . rawurlencode( $set['light'] ) . '")',
+			'dark'  => 'url("data:image/svg+xml,' . rawurlencode( $set['dark'] ) . '")',
+		);
+	}
 	return $settings;
 }
 

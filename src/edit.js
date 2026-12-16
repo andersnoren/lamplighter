@@ -47,24 +47,58 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
+import { arrowUpRight, check } from '@wordpress/icons';
 
 import blockIcon from './icon';
 import OwnColors, { ownPalette, startingPoint } from './own-colors';
 
-// The icon sets in the sidebar's Icon control, as their light-colors icon:
-// Anders's moon, and core's styles icon for contrast.
-const iconSunMoon = (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		viewBox="-2 -2 20 20"
-		stroke="currentColor"
-		strokeWidth="1"
-		strokeLinejoin="round"
-	>
-		<path d="M6.76 1.76C6.44 2.8 6.42 3.9 6.68 4.96C6.95 6.01 7.49 6.97 8.26 7.74C9.03 8.51 9.99 9.05 11.04 9.32C12.1 9.58 13.2 9.56 14.24 9.24C13.94 10.23 13.39 11.13 12.64 11.85C11.89 12.56 10.96 13.07 9.96 13.32C8.95 13.57 7.9 13.56 6.9 13.28C5.9 13 4.99 12.47 4.26 11.74C3.53 11.01 3 10.1 2.72 9.1C2.44 8.1 2.43 7.05 2.68 6.04C2.93 5.04 3.44 4.11 4.16 3.36C4.87 2.61 5.77 2.06 6.76 1.76Z" />
-	</svg>
-);
+/**
+ * The icon set a toggle shows, as lamplighter_resolve_icon(): the one it was
+ * given if it still exists, otherwise sun and moon, otherwise the first set.
+ *
+ * @param {Object[]} sets Icon sets from the editor settings.
+ * @param {string}   id   The toggle's icon set.
+ * @return {Object|undefined} The set.
+ */
+function resolveIcon( sets, id ) {
+	return (
+		sets.find( ( set ) => set.id === id ) ??
+		sets.find( ( set ) => set.id === 'sun-moon' ) ??
+		sets[ 0 ]
+	);
+}
+
+/**
+ * An icon set's icons as the CSS variables the block's stylesheet masks with.
+ *
+ * @param {Object|undefined} set Icon set.
+ * @return {Object} Style.
+ */
+function iconStyle( set ) {
+	return set
+		? {
+				'--lamplighter-icon-light': set.light,
+				'--lamplighter-icon-dark': set.dark,
+			}
+		: {};
+}
+
+/**
+ * An icon set's light icon for the Icon control, drawn as the front end
+ * draws it: a mask in the text color.
+ *
+ * @param {Object} set Icon set.
+ * @return {Element} Icon.
+ */
+function iconPreview( set ) {
+	const mask = `${ set.light } center / contain no-repeat`;
+	return (
+		<span
+			className="lamplighter-icon-preview"
+			style={ { WebkitMask: mask, mask } }
+		/>
+	);
+}
 
 /**
  * The alternate the front end will use when none is chosen: the palette with
@@ -302,8 +336,8 @@ export default function Edit( { attributes, setAttributes } ) {
 	// The palette to switch to and the follow setting are site-wide (a site
 	// setting, as the Site Title block edits the title), so every toggle
 	// agrees. Saved with the editor's Save button; administrators only.
-	const { all, canEditStyles, canManage, info, options } = useSelect(
-		( select ) => {
+	const { all, canEditStyles, canManage, iconSets, info, options } =
+		useSelect( ( select ) => {
 			const core = select( 'core' );
 			const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
 			const editorSettings =
@@ -315,6 +349,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			return {
 				all: editorSettings.lamplighter ?? [],
 				info: editorSettings.lamplighterColors,
+				iconSets: editorSettings.lamplighterIcons ?? [],
 				canManage: manage,
 				options: {
 					alternate: '',
@@ -332,9 +367,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						id: stylesId,
 					} ),
 			};
-		},
-		[]
-	);
+		}, [] );
 	const { editEntityRecord } = useDispatch( 'core' );
 	const setOptions = ( changes ) =>
 		editEntityRecord( 'root', 'site', undefined, {
@@ -494,18 +527,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		{ value: 'after', label: __( 'Text after the icon', 'lamplighter' ) },
 	];
 
-	const iconSets = [
-		{
-			value: 'sun-moon',
-			icon: iconSunMoon,
-			label: __( 'Sun and moon', 'lamplighter' ),
-		},
-		{
-			value: 'contrast',
-			icon: iconContrast,
-			label: __( 'Contrast', 'lamplighter' ),
-		},
-	];
+	const iconSet = resolveIcon( iconSets, icon );
 
 	return (
 		<>
@@ -538,26 +560,45 @@ export default function Edit( { attributes, setAttributes } ) {
 							options={ displays }
 							onChange={ setDisplay }
 						/>
-						{ display !== 'text' && (
-							<ToggleGroupControl
+						{ /* Icon buttons for up to three sets, as now; more
+						(added by a theme or plugin) get a menu. */ }
+						{ display !== 'text' &&
+							iconSets.length > 1 &&
+							iconSets.length <= 3 && (
+								<ToggleGroupControl
+									__next40pxDefaultSize
+									__nextHasNoMarginBottom
+									isBlock
+									label={ __( 'Icon', 'lamplighter' ) }
+									value={ iconSet?.id }
+									onChange={ ( value ) =>
+										setAttributes( { icon: value } )
+									}
+								>
+									{ iconSets.map( ( set ) => (
+										<ToggleGroupControlOptionIcon
+											key={ set.id }
+											value={ set.id }
+											icon={ iconPreview( set ) }
+											label={ set.label }
+										/>
+									) ) }
+								</ToggleGroupControl>
+							) }
+						{ display !== 'text' && iconSets.length > 3 && (
+							<SelectControl
 								__next40pxDefaultSize
 								__nextHasNoMarginBottom
-								isBlock
 								label={ __( 'Icon', 'lamplighter' ) }
-								value={ icon }
+								value={ iconSet?.id }
+								options={ iconSets.map( ( set ) => ( {
+									value: set.id,
+									label: set.label,
+								} ) ) }
 								onChange={ ( value ) =>
 									setAttributes( { icon: value } )
 								}
-							>
-								{ iconSets.map( ( option ) => (
-									<ToggleGroupControlOptionIcon
-										key={ option.value }
-										value={ option.value }
-										icon={ option.icon }
-										label={ option.label }
-									/>
-								) ) }
-							</ToggleGroupControl>
+							/>
 						) }
 					</VStack>
 				</PanelBody>
@@ -687,10 +728,8 @@ export default function Edit( { attributes, setAttributes } ) {
 						labelText }
 					{ display !== 'text' && (
 						<span
-							className={
-								'wp-block-lamplighter-dark-mode-toggle__icon' +
-								( icon === 'sun-moon' ? '' : ' is-' + icon )
-							}
+							className="wp-block-lamplighter-dark-mode-toggle__icon"
+							style={ iconStyle( iconSet ) }
 							aria-hidden="true"
 						/>
 					) }

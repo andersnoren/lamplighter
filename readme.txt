@@ -141,6 +141,21 @@ Yes, with the `lamplighter_palettes` filter. Each palette has a title and its co
 
 Use the same slugs as the theme’s own palette, so its blocks pick up the new colors.
 
+= Can I use my own icons? =
+
+Yes, with the `lamplighter_icons` filter. Each icon set has a label and two SVGs: one shown on the light colors and one on the dark colors. The icons take the toggle’s text color, so only their shapes count:
+
+    add_filter( 'lamplighter_icons', function ( $icons ) {
+        $icons['lamp'] = array(
+            'label' => 'Lamp',
+            'light' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
+            'dark'  => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
+        );
+        return $icons;
+    } );
+
+The new set shows up under Icon in the block’s settings. The same filter can change or remove the built-in sets, `sun-moon` and `contrast`. A toggle whose set is removed shows the sun and moon, or the first set left.
+
 == Screenshots ==
 
 1. Lamplighter adds a toggle that switches your site to your theme’s own dark palette.

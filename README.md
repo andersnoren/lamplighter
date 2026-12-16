@@ -134,6 +134,23 @@ add_filter( 'lamplighter_palettes', function ( $palettes ) {
 
 Use the same slugs as the theme’s own palette, so its blocks pick up the new colors.
 
+### Icons
+
+The toggle’s icon sets come from the `lamplighter_icons` filter, which can change or remove the built-in sets (`sun-moon` and `contrast`) or add new ones. Each set is keyed by id and has a `label` and two SVGs: `light`, shown on the light colors, and `dark`, shown on the dark colors. The icons are drawn as masks in the toggle’s text color, so only their shapes count, not the colors inside them.
+
+```php
+add_filter( 'lamplighter_icons', function ( $icons ) {
+	$icons['lamp'] = array(
+		'label' => 'Lamp',
+		'light' => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
+		'dark'  => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">…</svg>',
+	);
+	return $icons;
+} );
+```
+
+New sets show up under Icon in the block’s settings: as buttons with up to three sets, as a menu with more. Sets missing a label or an icon are left out, and with none left, the built-in sets are used. A toggle whose set is gone shows `sun-moon`, or the first set left.
+
 ### Caching
 
 When the palettes are changed, Lamplighter clears the page caches of common caching plugins and hosts: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com.

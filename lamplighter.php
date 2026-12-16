@@ -17,6 +17,7 @@
 defined( 'ABSPATH' ) || exit;
 
 require __DIR__ . '/inc/palettes.php';
+require __DIR__ . '/inc/icons.php';
 
 add_action( 'init', fn() => register_block_type( __DIR__ . '/build' ) );
 add_action( 'init', 'lamplighter_register_setting' );
