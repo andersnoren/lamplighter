@@ -4,7 +4,7 @@
 [![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-3858e9?logo=wordpress&logoColor=white)](https://wordpress.org/download/)
 [![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/)
 
-![Lamplighter: a dark mode toggle for block themes](.wordpress-org/banner-1544x500.png)
+![Lamplighter: a dark mode toggle for block themes](.wordpress-org/banner-1544x500.gif)
 
 Lets visitors switch between your block theme’s own light and dark color palettes.
 
