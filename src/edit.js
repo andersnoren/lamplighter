@@ -184,8 +184,8 @@ function PaletteItem( { palette, title, end, ...props } ) {
 }
 
 /**
- * The colors to switch to: a row that opens a popover, as core's color
- * controls do, with core's menu inside (arrow keys, radio items). The
+ * The colors to switch to: a row that opens a menu under it, with core's
+ * menu inside (arrow keys, radio items). The
  * palettes are grouped into dark and light (by background luminance, the
  * same 0.2 that sets `color-scheme` on the front end), the side opposite the
  * site's colors first.
@@ -226,11 +226,9 @@ function PaletteDropdown( {
 	return (
 		<Dropdown
 			className="lamplighter-dropdown"
-			popoverProps={ {
-				placement: 'left-start',
-				offset: 36,
-				shift: true,
-			} }
+			// A menu, so under its button, as core's menus; the color pickers
+			// open to the side, as core's color controls.
+			popoverProps={ { placement: 'bottom-start', shift: true } }
 			renderToggle={ ( { isOpen, onToggle } ) => (
 				<ItemGroup isBordered isSeparated>
 					<PaletteItem

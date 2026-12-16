@@ -193,15 +193,17 @@ export function startingPoint( from, info ) {
 }
 
 /**
- * One color as a row, as under Styles → Colors → Elements: core's color
- * indicator and the color's name, opening core's color picker.
+ * One color as a row, as under Styles → Colors → Elements: the site's color
+ * now and the custom palette's (core's color indicators), the name and the
+ * value, opening core's color picker.
  *
  * @param {Object}                  props
  * @param {string}                  props.name     The color's name.
- * @param {string}                  props.color    The color.
+ * @param {string}                  props.color    The custom palette's color.
+ * @param {string}                  props.was      The site's color now, which it replaces.
  * @param {(color: string) => void} props.onChange Called with a new color.
  */
-function ColorRow( { name, color, onChange } ) {
+function ColorRow( { name, color, was, onChange } ) {
 	return (
 		<Dropdown
 			popoverProps={ POPOVER }
@@ -210,13 +212,30 @@ function ColorRow( { name, color, onChange } ) {
 				<Item
 					onClick={ onToggle }
 					aria-expanded={ isOpen }
+					aria-label={ sprintf(
+						/* translators: 1: A color's name, such as Contrast. 2: Its value in the custom palette. 3: The site's value now. */
+						__( '%1$s, %2$s, replaces %3$s', 'lamplighter' ),
+						name,
+						color,
+						was
+					) }
 					className="lamplighter-item"
 				>
 					<HStack justify="flex-start">
-						<ColorIndicator colorValue={ color } />
+						<HStack
+							spacing={ 1 }
+							expanded={ false }
+							className="lamplighter-color__swatches"
+						>
+							<ColorIndicator colorValue={ was } />
+							<ColorIndicator colorValue={ color } />
+						</HStack>
 						<FlexItem isBlock className="lamplighter-item__title">
 							{ name }
 						</FlexItem>
+						<span className="lamplighter-color__value">
+							{ color }
+						</span>
 					</HStack>
 				</Item>
 			) }
@@ -236,12 +255,12 @@ function ColorRow( { name, color, onChange } ) {
 /**
  * A group of color rows with a heading and a menu to reset them.
  *
- * @param {Object}                                        props
- * @param {string}                                        props.label    Heading.
- * @param {{slug: string, name: string, color: string}[]} props.colors   Colors.
- * @param {(slug: string, color: string) => void}         props.onChange Called with a changed color.
- * @param {() => void}                                    props.onReset  Resets the group.
- * @param {boolean}                                       props.changed  Whether it differs from where it started.
+ * @param {Object}                                                     props
+ * @param {string}                                                     props.label    Heading.
+ * @param {{slug: string, name: string, color: string, was: string}[]} props.colors   Colors, each with the site's color now.
+ * @param {(slug: string, color: string) => void}                      props.onChange Called with a changed color.
+ * @param {() => void}                                                 props.onReset  Resets the group.
+ * @param {boolean}                                                    props.changed  Whether it differs from where it started.
  */
 function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 	const id = useId();
@@ -274,6 +293,7 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 						key={ color.slug }
 						name={ color.name }
 						color={ color.color }
+						was={ color.was }
 						onChange={ ( value ) => onChange( color.slug, value ) }
 					/>
 				) ) }
@@ -361,6 +381,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 						name: color.name,
 						slug: color.slug,
 						color: own.colors[ color.slug ] ?? color.color,
+						was: color.color,
 					} ) ) }
 					onChange={ ( slug, color ) =>
 						onChange( {
@@ -402,7 +423,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 								{ sprintf(
 									/* translators: 1: What's hard to read, such as Links. 2: The color it's in, such as Contrast. 3: The color it's on, such as Base. 4: Their contrast ratio, such as 2.1. */
 									__(
-										'%1$s: %2$s on %3$s (%4$s:1)',
+										'%1$s: “%2$s” on “%3$s” (%4$s:1)',
 										'lamplighter'
 									),
 									item.name,

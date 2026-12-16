@@ -137,3 +137,14 @@ div.lamplighter-item {
 	min-height: 0;
 	padding: 0;
 }
+
+.lamplighter-color__swatches {
+	flex-shrink: 0;
+}
+
+// The custom palette's value, muted, as core's secondary text.
+.lamplighter-color__value {
+	flex-shrink: 0;
+	color: #757575;
+	font-size: 12px;
+}
