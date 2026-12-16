@@ -60,10 +60,8 @@ const iconSunMoon = (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
 		viewBox="0 0 16 16"
-		style={ { fill: 'none' } }
 		stroke="currentColor"
-		strokeWidth="1.6"
-		strokeLinecap="round"
+		strokeWidth="1"
 		strokeLinejoin="round"
 	>
 		<path d="M6.76 1.76C6.44 2.8 6.42 3.9 6.68 4.96C6.95 6.01 7.49 6.97 8.26 7.74C9.03 8.51 9.99 9.05 11.04 9.32C12.1 9.58 13.2 9.56 14.24 9.24C13.94 10.23 13.39 11.13 12.64 11.85C11.89 12.56 10.96 13.07 9.96 13.32C8.95 13.57 7.9 13.56 6.9 13.28C5.9 13 4.99 12.47 4.26 11.74C3.53 11.01 3 10.1 2.72 9.1C2.44 8.1 2.43 7.05 2.68 6.04C2.93 5.04 3.44 4.11 4.16 3.36C4.87 2.61 5.77 2.06 6.76 1.76Z" />
@@ -90,7 +88,7 @@ const iconContrast = (
 			r="6"
 			style={ { fill: 'none' } }
 			stroke="currentColor"
-			strokeWidth="1.6"
+			strokeWidth="1"
 		/>
 		<path d="M8 14C4.69 14 2 11.31 2 8S4.69 2 8 2z" />
 	</svg>
@@ -496,31 +494,33 @@ export default function Edit( { attributes, setAttributes } ) {
 							displays.find( ( d ) => d.value === display )?.icon
 						}
 						label={ __( 'Display', 'lamplighter' ) }
-						controls={ [
-							displays.map( ( option ) => ( {
+						controls={ displays.map( ( option ) => ( {
+							title: option.title,
+							icon: option.icon,
+							role: 'menuitemradio',
+							isActive: display === option.value,
+							onClick: () => setDisplay( option.value ),
+						} ) ) }
+					/>
+					{ /* The icon set, beside Display; there's no icon to
+					choose with Text only. */ }
+					{ display !== 'text' && (
+						<ToolbarDropdownMenu
+							icon={
+								iconSets.find( ( set ) => set.value === icon )
+									?.icon ?? iconSunMoon
+							}
+							label={ __( 'Icon', 'lamplighter' ) }
+							controls={ iconSets.map( ( option ) => ( {
 								title: option.title,
 								icon: option.icon,
 								role: 'menuitemradio',
-								isActive: display === option.value,
-								onClick: () => setDisplay( option.value ),
-							} ) ),
-							// The icon set, in a group of its own below.
-							...( display === 'text'
-								? []
-								: [
-										iconSets.map( ( option ) => ( {
-											title: option.title,
-											icon: option.icon,
-											role: 'menuitemradio',
-											isActive: icon === option.value,
-											onClick: () =>
-												setAttributes( {
-													icon: option.value,
-												} ),
-										} ) ),
-									] ),
-						] }
-					/>
+								isActive: icon === option.value,
+								onClick: () =>
+									setAttributes( { icon: option.value } ),
+							} ) ) }
+						/>
+					) }
 				</ToolbarGroup>
 			</BlockControls>
 			{ /* A group of its own, so the toolbar draws a separator; left out
