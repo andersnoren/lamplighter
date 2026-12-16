@@ -306,9 +306,6 @@ export default function Edit( { attributes, setAttributes } ) {
 	const { alternate: alternatePalette, system: followSystem } = options;
 
 	const current = all.find( ( palette ) => palette.id === 'current' );
-	const sameAsCurrent = ( palette ) =>
-		palette.id !== 'current' &&
-		palette.colors.join() === current?.colors.join();
 	// A palette with the site's colors now is nothing to switch to.
 	const choices = all.filter(
 		( palette ) => palette.id !== 'current' && ! palette.same
@@ -372,7 +369,8 @@ export default function Edit( { attributes, setAttributes } ) {
 	}
 
 	const currentName =
-		all.find( sameAsCurrent )?.title ?? __( 'Custom', 'lamplighter' );
+		all.find( ( palette ) => palette.same )?.title ??
+		__( 'Custom', 'lamplighter' );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
@@ -560,7 +558,7 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								{ choices.length > 1 ? (
+								{ choices.length > 1 || ! alternateItem ? (
 									<PaletteDropdown
 										options={ choices }
 										value={ alternateItem }
@@ -579,7 +577,7 @@ export default function Edit( { attributes, setAttributes } ) {
 								{ ! alternateItem && (
 									<p className="components-base-control__help">
 										{ __(
-											'Your site’s background color couldn’t be read, so choose a palette. Until then, the toggle isn’t shown.',
+											'Choose the palette to switch to. Until you do, the toggle isn’t shown.',
 											'lamplighter'
 										) }
 									</p>

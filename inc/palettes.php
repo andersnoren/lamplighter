@@ -150,6 +150,21 @@ function lamplighter_oklab( $rgb ) {
  * @return array|null
  */
 function lamplighter_get_state( $id ) {
+	static $cache = array();
+	if ( array_key_exists( $id, $cache ) ) {
+		return $cache[ $id ];
+	}
+	$cache[ $id ] = lamplighter_read_state( $id );
+	return $cache[ $id ];
+}
+
+/**
+ * Works out a palette's state for lamplighter_get_state().
+ *
+ * @param string $id `current` or a slug.
+ * @return array|null
+ */
+function lamplighter_read_state( $id ) {
 	$lists      = (array) wp_get_global_settings( array( 'color', 'palette' ) );
 	$background = wp_get_global_styles( array( 'color', 'background' ) );
 	$text       = wp_get_global_styles( array( 'color', 'text' ) );
@@ -193,25 +208,31 @@ function lamplighter_is_current( $state, $site ) {
 
 /**
  * Scores a palette as the automatic alternate to the site's colors; lowest
- * wins. The theme's own colors come first if they're on the other side of
- * light and dark. Then palettes that clearly are (a luminance difference of
- * 0.5 or more), the calmest first: least colorful (OKLCH chroma of background
- * and text) and closest to the site's colors swapped (OKLab distance from
- * the palette's background to the site's text and back). Otherwise the most
- * different.
+ * wins, null for none. Only palettes on the other side of light and dark
+ * count (a luminance difference of 0.5 or more), never one identical to the
+ * site's colors. The theme's own colors come first, but only while the site
+ * uses one of the theme's variations: after changes under Styles, switching
+ * back to them would undo the changes. Then the calmest first: least
+ * colorful (OKLCH chroma of background and text) and closest to the site's
+ * colors swapped (OKLab distance from the palette's background to the site's
+ * text and back).
  *
  * @param string $id      Palette slug.
  * @param array  $state   The palette's state.
  * @param array  $site    The site's current colors.
- * @return float
+ * @param bool   $applied Whether the site uses one of the theme's variations.
+ * @return float|null
  */
-function lamplighter_score( $id, $state, $site ) {
+function lamplighter_score( $id, $state, $site, $applied ) {
+	if ( null === $state['luminance'] || null === $site['luminance'] || lamplighter_is_current( $state, $site ) ) {
+		return null;
+	}
 	$diff = abs( $state['luminance'] - $site['luminance'] );
 	if ( $diff < 0.5 ) {
-		return 10 - $diff;
+		return null;
 	}
 	if ( 'default' === $id ) {
-		return -1;
+		return $applied ? -1 : null;
 	}
 	if ( ! $state['background'] || ! $state['text'] || ! $site['background'] || ! $site['text'] ) {
 		return 2 - $diff;
@@ -219,6 +240,21 @@ function lamplighter_score( $id, $state, $site ) {
 	$chroma = hypot( $state['background'][1], $state['background'][2] ) + hypot( $state['text'][1], $state['text'][2] );
 	$swap   = ( lamplighter_distance( $state['background'], $site['text'] ) + lamplighter_distance( $state['text'], $site['background'] ) ) / 2;
 	return $chroma + $swap;
+}
+
+/**
+ * Whether the site's colors are one of the theme's variations as it comes.
+ *
+ * @param array|null $site The site's current colors.
+ * @return bool
+ */
+function lamplighter_variation_applied( $site ) {
+	foreach ( array_keys( lamplighter_get_palettes() ) as $id ) {
+		if ( 'default' !== $id && lamplighter_is_current( lamplighter_get_state( $id ), $site ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /**
@@ -235,7 +271,7 @@ function lamplighter_distance( $a, $b ) {
 /**
  * Returns the site's current colors and the alternate, the darker named
  * “dark”; with none chosen, the alternate is the palette with the lowest
- * score. If one background can't be read, the other one decides: the
+ * score, and without one there's no toggle. If one background can't be read, the other one decides: the
  * alternate is dark when its background is darker than mid-gray, or when
  * the site's is lighter. With neither, or no site background and no chosen
  * palette, there's no toggle.
@@ -248,9 +284,10 @@ function lamplighter_get_config() {
 	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
 	$alternate = lamplighter_is_current( $alternate, $default ) ? null : $alternate;
 	$best      = INF;
+	$applied   = ! $alternate && $default && lamplighter_variation_applied( $default );
 	foreach ( $alternate || null === ( $default['luminance'] ?? null ) ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
-		$score = null === $state['luminance'] || lamplighter_is_current( $state, $default ) ? INF : lamplighter_score( $id, $state, $default );
+		$score = lamplighter_score( $id, $state, $default, $applied ) ?? INF;
 		if ( $score < $best ) {
 			$alternate = $state;
 			$best      = $score;
@@ -355,6 +392,7 @@ function lamplighter_enqueue() {
  */
 function lamplighter_editor_settings( $settings ) {
 	$current = lamplighter_get_state( 'current' );
+	$applied = $current && lamplighter_variation_applied( $current );
 	foreach ( array( 'current' => array( 'title' => __( 'Current site colors', 'lamplighter' ) ) ) + lamplighter_get_palettes() as $id => $palette ) {
 		$state                     = lamplighter_get_state( $id );
 		$settings['lamplighter'][] = array(
@@ -363,7 +401,7 @@ function lamplighter_editor_settings( $settings ) {
 			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
 			'luminance' => $state['luminance'],
 			// The automatic pick in the editor is the lowest score.
-			'score'     => 'current' === $id || null === $state['luminance'] || null === ( $current['luminance'] ?? null ) || lamplighter_is_current( $state, $current ) ? null : lamplighter_score( $id, $state, $current ),
+			'score'     => 'current' === $id || ! $current ? null : lamplighter_score( $id, $state, $current, $applied ),
 			// Palettes with the site's colors now are left out of the choices.
 			'same'      => 'current' !== $id && lamplighter_is_current( $state, $current ),
 			// For the preview in the editor.
