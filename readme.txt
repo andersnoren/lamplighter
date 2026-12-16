@@ -1,0 +1,117 @@
+=== Lamplighter – Dark Mode Toggle for Block Themes ===
+Contributors: Anlino
+Tags: dark mode, dark theme, color scheme, block themes, style variations
+Requires at least: 6.6
+Tested up to: 7.2
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A dark mode toggle that uses your theme’s own colors. Visitors switch your block theme between its light and dark palettes.
+
+== Description ==
+
+Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
+
+Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
+
+= How it works =
+
+* **Your theme’s palettes.** Pick the palette to switch to in the block’s settings. Until you do, Lamplighter picks one for you: the palette that looks most like your site with the lights turned down.
+* **Follows the visitor’s system setting.** Visitors whose device is set to dark mode get the dark palette until they use the toggle. You can turn this off.
+* **Remembers the choice.** A visitor’s choice is kept in their browser, so it follows them across pages and visits.
+* **No flash of the wrong colors.** The right palette is set before the page is drawn, and switching happens without a reload.
+* **Works with page caches.** Every visitor gets the same cached page; the choice is applied in their browser.
+* **Form controls and scrollbars follow.** The browser is told which palette is dark, so its own controls match.
+
+= The block =
+
+* Show an icon, text, or both, with the text before or after the icon.
+* Pick an icon set: a sun and moon, or a half-filled circle.
+* Give the toggle a different text for each state, such as “Dark mode” and “Light mode”.
+* Two styles: a plain button, and Button, which uses your theme’s button styles.
+* Set its typography, text color, spacing and border like any other block.
+* Place it in your header, footer or inside the Navigation block.
+* Preview the other palette in the editor with the Preview button in the block’s toolbar.
+
+= Accessible =
+
+The toggle is a real button. It tells screen readers whether dark mode is on, works with a keyboard, shows a focus outline, and follows right-to-left languages.
+
+== Installation ==
+
+1. Install the plugin from Plugins › Add Plugin, or upload it to `/wp-content/plugins/`, and activate it.
+2. Open the Site Editor and add the Dark Mode Toggle block to your header.
+3. Optionally, pick the palette to switch to in the block’s settings, under Palettes.
+
+== Frequently Asked Questions ==
+
+= How is it different from other dark mode plugins? =
+
+Most dark mode plugins bring their own colors: they invert your site with filters, apply color schemes of their own, or ask you to write CSS for the dark version. Lamplighter uses the palettes your theme already has, so dark mode looks the way your theme’s designer made it look.
+
+= Which themes does it work with? =
+
+Block themes with at least two color palettes, such as a light and a dark one. Palettes can come from the theme’s color variations (under Styles › Colors in the Site Editor) or from its full style variations, in which case Lamplighter takes only their colors. Child themes work too.
+
+It doesn’t work with classic themes, which don’t have palettes in this form.
+
+= How does it pick the palette to switch to? =
+
+If your theme’s own colors are on the other side of light and dark from your site’s current colors, those come first. Otherwise, among the palettes that are clearly darker (or lighter, on a dark site), it picks the least colorful one that’s closest to your colors swapped around. You can always pick another one in the block’s settings.
+
+Light and dark are worked out from the palettes’ background colors, so a theme that’s dark by default gets a toggle to a light palette, with a sun icon.
+
+= Can I use more than one toggle? =
+
+Yes, for example one in the header and one in the mobile menu. They all switch the same two palettes and stay in step with each other. The palettes and the system setting apply to the whole site, while each toggle has its own display, icon and text.
+
+= Who can change the palettes? =
+
+Administrators. The Palettes panel in the block’s settings applies to the whole site and is saved with the editor’s Save button, under Site. Other users can still add the toggle and change how it looks.
+
+= Does it work with caching plugins? =
+
+Yes. The visitor’s choice is kept in their browser, so the cached page is the same for everyone.
+
+When you change the palettes, Lamplighter clears the page caches of common caching plugins and hosts: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com. On WordPress.com, a page can still show the old palettes for up to five minutes.
+
+With other caches, such as Cloudflare’s Automatic Platform Optimization, clear the cache yourself after changing the palettes. Hosts can hook into the `lamplighter_clear_caches` action to clear theirs.
+
+= What does the plugin store? =
+
+On your site, one setting: the palette to switch to and whether to follow the visitor’s system setting.
+
+In the visitor’s browser, their choice of light or dark, in local storage. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again. No cookies are set and nothing is sent anywhere.
+
+= What if a visitor has JavaScript turned off? =
+
+They still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript.
+
+= Can my theme style the toggle? =
+
+Yes. With the Button style, the toggle uses your theme’s `elements.button` styles, hover included. For the plain style, a theme can add hover styles in `theme.json`:
+
+    "styles": {
+        "blocks": {
+            "lamplighter/dark-mode-toggle": {
+                "css": "& .wp-block-lamplighter-dark-mode-toggle__button:hover { text-decoration: underline; }"
+            }
+        }
+    }
+
+The `<html>` element gets `data-lamplighter="light"` or `data-lamplighter="dark"`, for any other CSS that should follow the toggle.
+
+= Can I switch from my own code? =
+
+Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.set( 'dark' )` switches and remembers the choice, and `window.lamplighter.toggle()` switches to the other one. A `lamplighter` event is fired on `document` with the new value as `event.detail` whenever it changes.
+
+== Privacy ==
+
+Lamplighter keeps a visitor’s choice of light or dark in their browser’s local storage, and only when it differs from their system setting. It sets no cookies, sends nothing anywhere and stores nothing about visitors on your site.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.

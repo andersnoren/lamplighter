@@ -1,0 +1,51 @@
+{
+	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
+	"meta": {
+		"title": "Lamplighter",
+		"description": "Björk with the Dark Mode Toggle in its header and sidebar, logged in.",
+		"author": "andersnoren"
+	},
+	"landingPage": "/",
+	"preferredVersions": {
+		"php": "8.3",
+		"wp": "latest"
+	},
+	"steps": [
+		{
+			"step": "installTheme",
+			"themeData": {
+				"resource": "wordpress.org/themes",
+				"slug": "bjork"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "installPlugin",
+			"pluginData": {
+				"resource": "wordpress.org/plugins",
+				"slug": "lamplighter"
+			},
+			"options": {
+				"activate": true
+			}
+		},
+		{
+			"step": "setSiteOptions",
+			"options": {
+				"blogname": "Lamplighter",
+				"blogdescription": "A dark mode toggle that uses your theme’s own colors."
+			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\nrequire_once '/wordpress/wp-load.php';\n// Put the toggle where a site owner would in the Site Editor: beside the menu\n// in the header (phones), and under the site title in the sidebar (wider screens).\n$toggle = '<!-- wp:lamplighter/dark-mode-toggle /-->';\n$edits  = array(\n\t'header'  => array( '/(<!-- wp:navigation\\b.*?\\/-->)/s', '<!-- wp:group {\"style\":{\"spacing\":{\"blockGap\":\"1.5rem\"}},\"layout\":{\"type\":\"flex\",\"flexWrap\":\"nowrap\"}} --><div class=\"wp-block-group\">' . $toggle . '$1</div><!-- /wp:group -->' ),\n\t'sidebar' => array( '/(<!-- wp:site-title\\b.*?\\/-->)/s', \"\\$1\\n\\n\" . $toggle ),\n);\nforeach ( $edits as $slug => $edit ) {\n\t$part = get_block_template( get_stylesheet() . '//' . $slug, 'wp_template_part' );\n\tif ( ! $part ) {\n\t\tcontinue;\n\t}\n\t$id = wp_insert_post(\n\t\tarray(\n\t\t\t'post_type'    => 'wp_template_part',\n\t\t\t'post_name'    => $slug,\n\t\t\t'post_title'   => $part->title,\n\t\t\t'post_status'  => 'publish',\n\t\t\t'post_content' => preg_replace( $edit[0], $edit[1], $part->content, 1 ),\n\t\t)\n\t);\n\twp_set_object_terms( $id, get_stylesheet(), 'wp_theme' );\n\twp_set_object_terms( $id, $part->area, 'wp_template_part_area' );\n}\n"
+		},
+		{
+			"step": "login",
+			"username": "admin",
+			"password": "password"
+		}
+	]
+}
