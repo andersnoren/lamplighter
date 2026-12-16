@@ -10,7 +10,7 @@ Lets visitors switch between your block theme’s own light and dark color palet
 
 Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
 
-Requires a block theme with at least two color palettes, such as a light one and a dark one.
+Requires a block theme with a color palette to switch to, such as a dark style variation, or your own colors under Styles.
 
 Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
 
@@ -30,7 +30,7 @@ The lamplighters lit the street lamps at dusk and put them out again at dawn. Th
 - **Works with page caches.** Every visitor gets the same cached page; the choice is applied in their browser.
 - **Form controls and scrollbars follow.** The browser is told which palette is dark, so its own controls match.
 
-It works with block themes that have at least two color palettes, such as a light and a dark one. Palettes can come from the theme’s color variations (under Styles › Colors in the Site Editor) or from its full style variations, in which case Lamplighter takes only their colors. Child themes work too. Classic themes don’t have palettes in this form, so they aren’t supported.
+It works with block themes that have a color palette to switch to. That can be one of the theme’s color variations (under Styles › Colors in the Site Editor), or one of its full style variations, in which case Lamplighter takes only their colors. It can also be the theme’s own colors: once you’ve changed your site’s colors under Styles, the colors the theme came with become a palette to switch to. Child themes work too, and so do variations you save with the Create Block Theme plugin. Classic themes don’t have palettes in this form, so they aren’t supported.
 
 ## The palettes
 
@@ -135,7 +135,7 @@ Visitors with JavaScript turned off still get the palette that matches their sys
 
 - WordPress 6.6 or later
 - PHP 7.4 or later
-- A block theme with at least two color palettes
+- A block theme with a color palette to switch to
 
 ## Installation
 

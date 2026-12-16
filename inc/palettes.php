@@ -143,8 +143,8 @@ function lamplighter_oklab( $rgb ) {
 }
 
 /**
- * Returns a palette's data, its background luminance, and its background
- * and text in OKLab (null where they can't be read).
+ * Returns a palette's data, its background luminance, its background and
+ * text in OKLab (null where they can't be read), and its own colors by slug.
  *
  * @param string $id `current` or a slug.
  * @return array|null
@@ -167,6 +167,7 @@ function lamplighter_get_state( $id ) {
 	foreach ( $lists as $list ) {
 		$palette = array_merge( $palette, array_column( (array) $list, 'color', 'slug' ) );
 	}
+	$own        = array_map( 'strtolower', array_column( (array) ( $data ? end( $lists ) : ( $lists['theme'] ?? array() ) ), 'color', 'slug' ) );
 	$background = lamplighter_rgb( $background, $palette ) ?? lamplighter_rgb( $palette['base'] ?? $palette['background'] ?? '', $palette );
 	$text       = lamplighter_rgb( $text, $palette ) ?? lamplighter_rgb( $palette['contrast'] ?? $palette['foreground'] ?? '', $palette );
 	return array(
@@ -174,7 +175,20 @@ function lamplighter_get_state( $id ) {
 		'luminance'  => lamplighter_luminance( $background ),
 		'background' => $background ? lamplighter_oklab( $background ) : null,
 		'text'       => $text ? lamplighter_oklab( $text ) : null,
+		'colors'     => $own,
 	);
+}
+
+/**
+ * Whether a palette has the same colors as the site has now, which makes it
+ * nothing to switch to.
+ *
+ * @param array|null $state The palette's state.
+ * @param array|null $site  The site's current colors.
+ * @return bool
+ */
+function lamplighter_is_current( $state, $site ) {
+	return $state && $site && $state['colors'] === $site['colors'] && $state['background'] === $site['background'] && $state['text'] === $site['text'];
 }
 
 /**
@@ -232,10 +246,11 @@ function lamplighter_get_config() {
 	$options   = lamplighter_get_options();
 	$default   = lamplighter_get_state( 'current' );
 	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
+	$alternate = lamplighter_is_current( $alternate, $default ) ? null : $alternate;
 	$best      = INF;
 	foreach ( $alternate || null === ( $default['luminance'] ?? null ) ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
-		$score = null === $state['luminance'] ? INF : lamplighter_score( $id, $state, $default );
+		$score = null === $state['luminance'] || lamplighter_is_current( $state, $default ) ? INF : lamplighter_score( $id, $state, $default );
 		if ( $score < $best ) {
 			$alternate = $state;
 			$best      = $score;
@@ -348,7 +363,9 @@ function lamplighter_editor_settings( $settings ) {
 			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
 			'luminance' => $state['luminance'],
 			// The automatic pick in the editor is the lowest score.
-			'score'     => 'current' === $id || null === $state['luminance'] || null === ( $current['luminance'] ?? null ) ? null : lamplighter_score( $id, $state, $current ),
+			'score'     => 'current' === $id || null === $state['luminance'] || null === ( $current['luminance'] ?? null ) || lamplighter_is_current( $state, $current ) ? null : lamplighter_score( $id, $state, $current ),
+			// Palettes with the site's colors now are left out of the choices.
+			'same'      => 'current' !== $id && lamplighter_is_current( $state, $current ),
 			// For the preview in the editor.
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 		);
@@ -437,20 +454,19 @@ function lamplighter_clear_caches() {
 }
 
 /**
- * Tells administrators on the Plugins screen when the active theme can't be
- * switched: a classic theme, or a block theme with fewer than two palettes.
+ * Tells administrators on the Plugins screen when the toggle can't show: with
+ * a classic theme, or when no palette differs from the site's colors.
  */
 function lamplighter_theme_notice() {
 	$screen = get_current_screen();
-	if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'switch_themes' ) || ( wp_is_block_theme() && count( lamplighter_get_palettes() ) > 1 ) ) {
+	$block  = wp_is_block_theme();
+	if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'switch_themes' ) || ( $block && lamplighter_get_config() ) ) {
 		return;
 	}
-	wp_admin_notice(
-		sprintf(
-			/* translators: %s: The active theme's name. */
-			esc_html__( 'Lamplighter needs a block theme with at least two color palettes, such as a light one and a dark one. Your active theme, %s, doesn’t have them, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' ),
-			esc_html( wp_get_theme()->get( 'Name' ) )
-		),
-		array( 'type' => 'warning' )
-	);
+	$message = $block
+		/* translators: %s: The active theme's name. */
+		? __( 'Lamplighter has no palette to switch to in your theme, %s. Change your site’s colors under Appearance › Editor › Styles, and the theme’s own colors become the palette to switch to, or use a theme with color variations.', 'lamplighter' )
+		/* translators: %s: The active theme's name. */
+		: __( 'Lamplighter needs a block theme. Your active theme, %s, is a classic theme, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' );
+	wp_admin_notice( sprintf( esc_html( $message ), esc_html( wp_get_theme()->get( 'Name' ) ) ), array( 'type' => 'warning' ) );
 }

@@ -309,11 +309,9 @@ export default function Edit( { attributes, setAttributes } ) {
 	const sameAsCurrent = ( palette ) =>
 		palette.id !== 'current' &&
 		palette.colors.join() === current?.colors.join();
-	// The theme's own colors are no alternate while they're the site's colors.
+	// A palette with the site's colors now is nothing to switch to.
 	const choices = all.filter(
-		( palette ) =>
-			palette.id !== 'current' &&
-			( palette.id !== 'default' || ! sameAsCurrent( palette ) )
+		( palette ) => palette.id !== 'current' && ! palette.same
 	);
 	const automatic = current && getAutomatic( choices );
 	const alternateItem =
@@ -365,7 +363,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					icon={ blockIcon }
 					label={ __( 'Dark Mode Toggle', 'lamplighter' ) }
 					instructions={ __(
-						'This block needs a block theme with at least two color palettes, such as a light and a dark style variation.',
+						'There’s no palette to switch to yet. Change your site’s colors under Styles, and the theme’s own colors become the palette to switch to, or use a block theme with color variations.',
 						'lamplighter'
 					) }
 				/>
