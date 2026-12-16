@@ -551,7 +551,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			</BlockControls>
 			<InspectorControls group="content">
 				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
-					<VStack spacing={ 4 }>
+					<VStack spacing={ 4 } className="lamplighter-stack">
 						<SelectControl
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
@@ -608,7 +608,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			{ canManage && (
 				<InspectorControls group="content">
 					<PanelBody title={ __( 'Palettes', 'lamplighter' ) }>
-						<VStack spacing={ 4 }>
+						<VStack spacing={ 4 } className="lamplighter-stack">
 							<fieldset className="lamplighter-group">
 								<BaseControl.VisualLabel as="legend">
 									{ __( 'Site palette', 'lamplighter' ) }

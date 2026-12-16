@@ -64,3 +64,10 @@ div.lamplighter-item {
 	height: 16px;
 	background: currentcolor;
 }
+
+// The block inspector gives every field but the last a bottom margin; in
+// these stacks the stack's gap does the spacing, so the margin would double
+// it.
+.lamplighter-stack > .components-base-control {
+	margin-bottom: 0;
+}
