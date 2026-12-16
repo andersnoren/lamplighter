@@ -633,21 +633,23 @@ function lamplighter_clear_caches() {
 }
 
 /**
- * Tells administrators on the Plugins screen when the toggle can't show: with
- * a classic theme, or when no palette differs from the site's colors.
+ * Tells administrators on the Plugins screen that the toggle can't show with
+ * a classic theme. Block themes need no notice: the block's settings offer a
+ * custom palette when the theme has nothing to switch to.
  */
 function lamplighter_theme_notice() {
 	$screen = get_current_screen();
-	$block  = wp_is_block_theme();
-	if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'switch_themes' ) || ( $block && lamplighter_get_config() ) ) {
+	if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'switch_themes' ) || wp_is_block_theme() ) {
 		return;
 	}
-	$message = $block
-		/* translators: %s: The active theme's name. */
-		? __( 'Lamplighter has no palette to switch to in your theme, %s, yet. Add the Dark Mode Toggle block in the Site Editor and create a custom palette in its settings, under Palettes, or use a theme with color variations.', 'lamplighter' )
-		/* translators: %s: The active theme's name. */
-		: __( 'Lamplighter needs a block theme. Your active theme, %s, is a classic theme, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' );
-	wp_admin_notice( sprintf( esc_html( $message ), esc_html( wp_get_theme()->get( 'Name' ) ) ), array( 'type' => 'warning' ) );
+	wp_admin_notice(
+		sprintf(
+			/* translators: %s: The active theme's name. */
+			esc_html__( 'Lamplighter needs a block theme. Your active theme, %s, is a classic theme, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' ),
+			esc_html( wp_get_theme()->get( 'Name' ) )
+		),
+		array( 'type' => 'warning' )
+	);
 }
 
 /**
