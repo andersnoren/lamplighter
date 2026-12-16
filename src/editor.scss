@@ -127,3 +127,13 @@ div.lamplighter-item {
 		margin: 0;
 	}
 }
+
+// No palette yet: core's outline, sized like a toggle until the block is
+// selected, as Site Logo sizes its outline like a logo.
+.wp-block-lamplighter-dark-mode-toggle > .components-placeholder.has-illustration {
+	width: 48px;
+	min-width: 0;
+	height: 48px;
+	min-height: 0;
+	padding: 0;
+}

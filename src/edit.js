@@ -327,7 +327,7 @@ function toCSS( value ) {
 		: undefined;
 }
 
-export default function Edit( { attributes, setAttributes } ) {
+export default function Edit( { attributes, isSelected, setAttributes } ) {
 	const { alternateLabel, display, icon, label, labelPosition, style } =
 		attributes;
 	const [ preview, setPreview ] = useState( false );
@@ -812,6 +812,8 @@ export default function Edit( { attributes, setAttributes } ) {
 					<Placeholder
 						icon={ blockIcon }
 						label={ __( 'Dark Mode Toggle', 'lamplighter' ) }
+						// An outline until selected, as core's Image block.
+						withIllustration={ ! isSelected }
 						instructions={
 							( ! canMakeOwn &&
 								__(
