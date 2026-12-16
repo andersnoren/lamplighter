@@ -2,16 +2,31 @@
  * The custom palette: the one the site owner makes for the toggle to switch
  * to, edited in the Palettes panel.
  *
- * Core's palette editor (`__experimentalPaletteEdit`, the one under Styles →
- * Colors → Palette) is used here and nowhere else, so a change to it in core
- * means fixing this file. If it isn't there, the panel shows a note instead,
- * and colors already saved keep working on the front end.
+ * Built from core's components as Styles → Colors lists the elements: rows
+ * with a color indicator that open core's color picker.
  */
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { ContrastChecker } from '@wordpress/block-editor';
-import * as components from '@wordpress/components';
+// Experimental, as in edit.js: the rows core's Styles → Colors uses.
+/* eslint-disable @wordpress/no-unsafe-wp-apis */
+import {
+	BaseControl,
+	ColorIndicator,
+	ColorPicker,
+	Dropdown,
+	DropdownMenu,
+	FlexItem,
+	__experimentalHStack as HStack,
+	__experimentalItem as Item,
+	__experimentalItemGroup as ItemGroup,
+} from '@wordpress/components';
+/* eslint-enable @wordpress/no-unsafe-wp-apis */
+import { useId } from '@wordpress/element';
+import { moreVertical } from '@wordpress/icons';
 
 import guess from './guess';
+
+const POPOVER = { placement: 'left-start', offset: 36, shift: true };
 
 /**
  * A hex color's relative luminance (0–1), or null for anything else.
@@ -149,6 +164,94 @@ export function startingPoint( from, info ) {
 }
 
 /**
+ * One color as a row, as under Styles → Colors → Elements: core's color
+ * indicator and the color's name, opening core's color picker.
+ *
+ * @param {Object}                  props
+ * @param {string}                  props.name     The color's name.
+ * @param {string}                  props.color    The color.
+ * @param {(color: string) => void} props.onChange Called with a new color.
+ */
+function ColorRow( { name, color, onChange } ) {
+	return (
+		<Dropdown
+			popoverProps={ POPOVER }
+			className="lamplighter-color"
+			renderToggle={ ( { isOpen, onToggle } ) => (
+				<Item
+					onClick={ onToggle }
+					aria-expanded={ isOpen }
+					className="lamplighter-item"
+				>
+					<HStack justify="flex-start">
+						<ColorIndicator colorValue={ color } />
+						<FlexItem isBlock className="lamplighter-item__title">
+							{ name }
+						</FlexItem>
+					</HStack>
+				</Item>
+			) }
+			renderContent={ () => (
+				<div className="lamplighter-color__picker">
+					<ColorPicker
+						color={ color }
+						onChange={ onChange }
+						enableAlpha
+					/>
+				</div>
+			) }
+		/>
+	);
+}
+
+/**
+ * A group of color rows with a heading and a menu to reset them.
+ *
+ * @param {Object}                                        props
+ * @param {string}                                        props.label    Heading.
+ * @param {{slug: string, name: string, color: string}[]} props.colors   Colors.
+ * @param {(slug: string, color: string) => void}         props.onChange Called with a changed color.
+ * @param {() => void}                                    props.onReset  Resets the group.
+ */
+function ColorGroup( { label, colors, onChange, onReset } ) {
+	const id = useId();
+	return (
+		<div role="group" aria-labelledby={ id } className="lamplighter-group">
+			<HStack className="lamplighter-colors__header">
+				<BaseControl.VisualLabel id={ id }>
+					{ label }
+				</BaseControl.VisualLabel>
+				<DropdownMenu
+					icon={ moreVertical }
+					label={ sprintf(
+						/* translators: %s: A group of colors, such as Theme. */
+						__( '%s color options', 'lamplighter' ),
+						label
+					) }
+					toggleProps={ { size: 'small' } }
+					controls={ [
+						{
+							title: __( 'Reset colors', 'lamplighter' ),
+							onClick: onReset,
+						},
+					] }
+				/>
+			</HStack>
+			<ItemGroup isBordered isSeparated>
+				{ colors.map( ( color ) => (
+					<ColorRow
+						key={ color.slug }
+						name={ color.name }
+						color={ color.color }
+						onChange={ ( value ) => onChange( color.slug, value ) }
+					/>
+				) ) }
+			</ItemGroup>
+		</div>
+	);
+}
+
+/**
  * The color settings, one group per origin as under Styles, plus the
  * background and text where the theme sets them as raw values, and core's
  * contrast warning.
@@ -161,18 +264,6 @@ export function startingPoint( from, info ) {
  * @param {(colors: Object) => void} props.onChange Called with the colors to save.
  */
 export default function OwnColors( { info, own, start, palette, onChange } ) {
-	const PaletteEdit = components.__experimentalPaletteEdit;
-	if ( ! PaletteEdit ) {
-		return (
-			<p className="components-base-control__help">
-				{ __(
-					'The custom palette can’t be edited in this version of WordPress.',
-					'lamplighter'
-				) }
-			</p>
-		);
-	}
-	const popoverProps = { placement: 'left-start', offset: 36, shift: true };
 	const groups = [
 		{ key: 'theme', label: __( 'Theme', 'lamplighter' ), list: info.theme },
 		{
@@ -189,48 +280,43 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 	return (
 		<>
 			{ groups.map( ( group ) => (
-				<PaletteEdit
+				<ColorGroup
 					key={ group.key }
-					paletteLabel={ group.label }
-					paletteLabelHeadingLevel={ 3 }
-					canOnlyChangeValues
-					canReset
-					popoverProps={ popoverProps }
+					label={ group.label }
 					colors={ group.list.map( ( color ) => ( {
 						name: color.name,
 						slug: color.slug,
 						color: own.colors[ color.slug ] ?? color.color,
 					} ) ) }
-					onChange={ ( next ) => {
+					onChange={ ( slug, color ) =>
+						onChange( {
+							...own,
+							colors: { ...own.colors, [ slug ]: color },
+						} )
+					}
+					onReset={ () => {
 						const colors = { ...own.colors };
 						group.list.forEach( ( color ) => {
-							colors[ color.slug ] =
-								next?.find(
-									( item ) => item.slug === color.slug
-								)?.color ?? start.colors[ color.slug ];
+							colors[ color.slug ] = start.colors[ color.slug ];
 						} );
 						onChange( { ...own, colors } );
 					} }
 				/>
 			) ) }
 			{ !! raw.length && (
-				<PaletteEdit
-					paletteLabel={ __( 'Background and text', 'lamplighter' ) }
-					paletteLabelHeadingLevel={ 3 }
-					canOnlyChangeValues
-					canReset
-					popoverProps={ popoverProps }
+				<ColorGroup
+					label={ __( 'Background and text', 'lamplighter' ) }
 					colors={ raw.map( ( role ) => ( {
 						...role,
 						color: own[ role.slug ] ?? info[ role.slug ].raw,
 					} ) ) }
-					onChange={ ( next ) => {
+					onChange={ ( slug, color ) =>
+						onChange( { ...own, [ slug ]: color } )
+					}
+					onReset={ () => {
 						const changes = {};
 						raw.forEach( ( role ) => {
-							changes[ role.slug ] =
-								next?.find(
-									( item ) => item.slug === role.slug
-								)?.color ?? null;
+							changes[ role.slug ] = start[ role.slug ] ?? null;
 						} );
 						onChange( { ...own, ...changes } );
 					} }

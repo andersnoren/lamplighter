@@ -71,3 +71,19 @@ div.lamplighter-item {
 .lamplighter-stack > .components-base-control {
 	margin-bottom: 0;
 }
+
+.lamplighter-colors__header {
+	margin-bottom: 8px;
+
+	.components-base-control__label {
+		margin-bottom: 0;
+	}
+}
+
+.lamplighter-color {
+	display: block;
+}
+
+.lamplighter-color__picker .components-color-picker {
+	padding: 0;
+}
