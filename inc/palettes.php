@@ -38,6 +38,74 @@ function lamplighter_get_palettes() {
 	if ( null !== $palettes ) {
 		return $palettes;
 	}
+	// Reading every style variation takes a few milliseconds on themes with
+	// many, so the result is kept for a day, per theme, theme version and
+	// language. As core's own theme.json caches, not in development mode, so
+	// edits to a theme's files show at once.
+	$theme_dirs = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
+	$key        = md5(
+		wp_json_encode(
+			array(
+				get_stylesheet(),
+				wp_get_theme()->get( 'Version' ),
+				wp_get_theme( get_template() )->get( 'Version' ),
+				array_map( fn( $dir ) => file_exists( "$dir/theme.json" ) ? filemtime( "$dir/theme.json" ) : 0, $theme_dirs ),
+				get_bloginfo( 'version' ),
+				filemtime( __FILE__ ),
+				determine_locale(),
+			)
+		)
+	);
+	$develop    = in_array( wp_get_development_mode(), array( 'theme', 'all' ), true );
+	$cached     = $develop ? false : get_transient( 'lamplighter_palettes' );
+	if ( is_array( $cached ) && ( $cached['key'] ?? '' ) === $key ) {
+		$palettes = $cached['palettes'];
+	} else {
+		$palettes = lamplighter_read_palettes();
+		if ( ! $develop ) {
+			set_transient(
+				'lamplighter_palettes',
+				array(
+					'key'      => $key,
+					'palettes' => $palettes,
+				),
+				DAY_IN_SECONDS
+			);
+		}
+	}
+	/**
+	 * Filters the theme's palettes Lamplighter can switch between, before the
+	 * site owner's own colors are added.
+	 *
+	 * Each palette is keyed by slug and has a title and its colors as
+	 * theme.json data: `settings.color.palette` (a list of slug, name and
+	 * color) and, optionally, `styles.color`. Palettes without colors are
+	 * left out. The slugs `current` and `own` are reserved.
+	 *
+	 * @param array $palettes Palettes by slug, each with `title` and `data`.
+	 */
+	$palettes = array_filter(
+		(array) apply_filters( 'lamplighter_palettes', $palettes ),
+		fn( $palette, $slug ) => ! in_array( $slug, array( 'current', 'own' ), true ) && isset( $palette['title'] ) && ! empty( $palette['data']['settings']['color']['palette'] ),
+		ARRAY_FILTER_USE_BOTH
+	);
+
+	$own = lamplighter_get_own_palette( $palettes );
+	if ( $own ) {
+		$palettes['own'] = array(
+			'title' => __( 'Custom palette', 'lamplighter' ),
+			'data'  => $own,
+		);
+	}
+	return $palettes;
+}
+
+/**
+ * Reads the theme's own palette and its style variations' palettes.
+ *
+ * @return array Palettes by slug, each with `title` and `data`.
+ */
+function lamplighter_read_palettes() {
 	$palettes = array();
 	$theme    = WP_Theme_JSON_Resolver::get_theme_data( array(), array( 'with_supports' => false ) )->get_raw_data();
 	$theme    = array(
@@ -72,30 +140,6 @@ function lamplighter_get_palettes() {
 		$palettes[ $slug ] = array(
 			'title' => $variation['title'],
 			'data'  => $data,
-		);
-	}
-	/**
-	 * Filters the theme's palettes Lamplighter can switch between, before the
-	 * site owner's own colors are added.
-	 *
-	 * Each palette is keyed by slug and has a title and its colors as
-	 * theme.json data: `settings.color.palette` (a list of slug, name and
-	 * color) and, optionally, `styles.color`. Palettes without colors are
-	 * left out. The slugs `current` and `own` are reserved.
-	 *
-	 * @param array $palettes Palettes by slug, each with `title` and `data`.
-	 */
-	$palettes = array_filter(
-		(array) apply_filters( 'lamplighter_palettes', $palettes ),
-		fn( $palette, $slug ) => ! in_array( $slug, array( 'current', 'own' ), true ) && isset( $palette['title'] ) && ! empty( $palette['data']['settings']['color']['palette'] ),
-		ARRAY_FILTER_USE_BOTH
-	);
-
-	$own = lamplighter_get_own_palette( $palettes );
-	if ( $own ) {
-		$palettes['own'] = array(
-			'title' => __( 'Custom palette', 'lamplighter' ),
-			'data'  => $own,
 		);
 	}
 	return $palettes;

@@ -177,7 +177,7 @@ With caches that have no hook, such as Cloudflare’s Automatic Platform Optimiz
 
 ## What it stores
 
-- **On your site:** one option, `lamplighter`, with the palette to switch to, whether to follow the visitor’s system setting, and the colors of your custom palettes, keyed by theme. It’s removed when the plugin is deleted.
+- **On your site:** one option, `lamplighter`, with the palette to switch to, whether to follow the visitor’s system setting, and the colors of your custom palettes, keyed by theme. Also a transient, `lamplighter_palettes`, with the theme’s palettes for a day, so the style variations aren’t read on every page. It’s rebuilt when the theme, its version, WordPress or the language changes, and skipped when `WP_DEVELOPMENT_MODE` is `theme` or `all`, as core skips its own theme.json caches. Both are removed when the plugin is deleted.
 - **In the visitor’s browser:** their choice of light or dark, in local storage under `lamplighter`. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again.
 
 No cookies are set, and nothing is sent anywhere.

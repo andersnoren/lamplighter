@@ -92,13 +92,13 @@ With other caches, such as Cloudflare’s Automatic Platform Optimization, clear
 
 = What does the plugin store? =
 
-On your site, one setting: the palette to switch to, whether to follow the visitor’s system setting, and the colors of your custom palettes, one for each theme you’ve made one for.
+On your site, one setting: the palette to switch to, whether to follow the visitor’s system setting, and the colors of your custom palettes, one for each theme you’ve made one for. It also keeps a copy of your theme’s palettes for a day, so it doesn’t read every style variation on each page.
 
 In the visitor’s browser, their choice of light or dark, in local storage. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again. No cookies are set and nothing is sent anywhere.
 
 = What happens when I delete the plugin? =
 
-Its setting is removed. Visitors’ choices stay in their browsers, where they do nothing without the plugin.
+Its setting and its copy of your theme’s palettes are removed. Visitors’ choices stay in their browsers, where they do nothing without the plugin.
 
 = What if a visitor has JavaScript turned off? =
 
