@@ -63,6 +63,12 @@ $contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 	outline-offset: 2px;
 }
 
+// Buttons with text have no padding, so the ring stands further off the
+// letters.
+:where(.wp-block-lamplighter-dark-mode-toggle__button.has-text:focus-visible) {
+	outline-offset: 0.3em;
+}
+
 .wp-block-lamplighter-dark-mode-toggle__icon {
 	--lamplighter-icon-light: #{$moon};
 	--lamplighter-icon-dark: #{$sun};
