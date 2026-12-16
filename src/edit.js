@@ -60,12 +60,6 @@ const displayText = (
 		<path d="M8 10h8M8 14h8" stroke="currentColor" strokeWidth="1.5" />
 	</svg>
 );
-const displayBoth = (
-	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M13 10h7M13 14h7" stroke="currentColor" strokeWidth="1.5" />
-		<path d="M5.5 13.75H9V10.25H5.5V13.75ZM10.5 14.25C10.5 14.5 10.41 14.74 10.24 14.92C10.08 15.1 9.85 15.22 9.6 15.24L9.5 15.25H5L4.9 15.24C4.67 15.22 4.45 15.12 4.29 14.96C4.13 14.79 4.03 14.58 4 14.35L4 14.25V9.75C4 9.48 4.11 9.23 4.29 9.04C4.48 8.86 4.73 8.75 5 8.75H9.5C9.77 8.75 10.02 8.86 10.21 9.04C10.39 9.23 10.5 9.48 10.5 9.75V14.25Z" />
-	</svg>
-);
 const textBefore = (
 	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
 		<path d="M4 10h7M4 14h7" stroke="currentColor" strokeWidth="1.5" />
@@ -401,31 +395,22 @@ export default function Edit( { attributes, setAttributes } ) {
 			withoutInteractiveFormatting
 		/>
 	);
-	// As Media & Text's media position: the pressed button shows where the
-	// text is (with Display set to icon and text). Before and after follow
-	// the reading direction, so the icons swap in right-to-left languages. In
-	// the icons the square stands for our icon and the lines for the text.
-	const positions = [
-		{
-			value: 'before',
-			icon: isRTL() ? textAfter : textBefore,
-			title: __( 'Text before the icon', 'lamplighter' ),
-		},
-		{
-			value: 'after',
-			icon: isRTL() ? textBefore : textAfter,
-			title: __( 'Text after the icon', 'lamplighter' ),
-		},
-	];
-
-	// Display: icon only, text only, or both. The first time there's text it
-	// says what clicking does: “Dark mode” on the light colors (the second
-	// text, for Text only, “Light mode”), the other way round for dark sites.
+	// Display, in one menu as the Search block's button position: icon only,
+	// text only, or text before or after the icon (stored as display “both”
+	// plus labelPosition). Before and after follow the reading direction, so
+	// their pictures swap in right-to-left languages; in them the square
+	// stands for our icon and the lines for the text. The first time there's
+	// text it says what clicking does: “Dark mode” on the light colors (the
+	// second text, for Text only, “Light mode”), the other way round for dark
+	// sites.
 	const toDark = alternateItem.luminance < current.luminance;
 	const dark = __( 'Dark mode', 'lamplighter' );
 	const light = __( 'Light mode', 'lamplighter' );
 	const setDisplay = ( value ) => {
-		const changes = { display: value };
+		const changes =
+			value === 'before' || value === 'after'
+				? { display: 'both', labelPosition: value }
+				: { display: value };
 		if ( value !== 'icon' && ! label.trim() ) {
 			changes.label = toDark ? dark : light;
 		}
@@ -434,6 +419,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		}
 		setAttributes( changes );
 	};
+	const currentDisplay = display === 'both' ? labelPosition : display;
 	const displays = [
 		{
 			value: 'icon',
@@ -446,9 +432,14 @@ export default function Edit( { attributes, setAttributes } ) {
 			title: __( 'Text only', 'lamplighter' ),
 		},
 		{
-			value: 'both',
-			icon: displayBoth,
-			title: __( 'Icon and text', 'lamplighter' ),
+			value: 'before',
+			icon: isRTL() ? textAfter : textBefore,
+			title: __( 'Text before the icon', 'lamplighter' ),
+		},
+		{
+			value: 'after',
+			icon: isRTL() ? textBefore : textAfter,
+			title: __( 'Text after the icon', 'lamplighter' ),
 		},
 	];
 
@@ -479,14 +470,15 @@ export default function Edit( { attributes, setAttributes } ) {
 				<ToolbarGroup>
 					<ToolbarDropdownMenu
 						icon={
-							displays.find( ( d ) => d.value === display )?.icon
+							displays.find( ( d ) => d.value === currentDisplay )
+								?.icon
 						}
 						label={ __( 'Display', 'lamplighter' ) }
 						controls={ displays.map( ( option ) => ( {
 							title: option.title,
 							icon: option.icon,
 							role: 'menuitemradio',
-							isActive: display === option.value,
+							isActive: currentDisplay === option.value,
 							onClick: () => setDisplay( option.value ),
 						} ) ) }
 					/>
@@ -514,27 +506,6 @@ export default function Edit( { attributes, setAttributes } ) {
 									setAttributes( { icon: option.value } ),
 							} ) ) }
 						/>
-					</ToolbarGroup>
-				</BlockControls>
-			) }
-			{ /* A group of its own, so the toolbar draws a separator; left out
-			entirely otherwise, or the empty group leaves a double line. */ }
-			{ display === 'both' && (
-				<BlockControls group="inline">
-					<ToolbarGroup>
-						{ positions.map( ( position ) => (
-							<ToolbarButton
-								key={ position.value }
-								icon={ position.icon }
-								label={ position.title }
-								isPressed={ labelPosition === position.value }
-								onClick={ () =>
-									setAttributes( {
-										labelPosition: position.value,
-									} )
-								}
-							/>
-						) ) }
 					</ToolbarGroup>
 				</BlockControls>
 			) }
