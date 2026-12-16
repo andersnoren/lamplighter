@@ -175,6 +175,11 @@ The code is organized like this:
 - `src/` holds the block’s source, and `build/` the built block.
 - `blueprints/blueprint.json` sets up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on.
 
+## Support
+
+- **Questions and help with your site** go in the [Lamplighter support forum](https://wordpress.org/support/plugin/lamplighter/) on WordPress.org.
+- **Bugs and feature requests** go in [GitHub Issues](https://github.com/andersnoren/lamplighter/issues). Include the theme and the palettes you switch between, and the steps that show the problem.
+
 ## Credits
 
 - The banner uses “Lantaarnopsteker” (The Lamplighter), a woodcut by Dirck de Bray from between 1635 and 1694. The original is in the Rijksmuseum, object RP-P-OB-30.866, and is in the public domain (CC0).
