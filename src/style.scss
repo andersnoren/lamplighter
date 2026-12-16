@@ -21,18 +21,20 @@ $contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 	cursor: pointer;
 }
 
-// The default style: a plain button that looks like the text around it. One
-// class of specificity: enough to beat themes' bare `button` rules, no more,
-// so theme.json styles for the block can still change it.
+// The default style: a plain button that looks like the text around it, with
+// no padding, so it lines up with the words and icons around it (in
+// Navigation, for example). One class of specificity: enough to beat themes'
+// bare `button` rules, no more, so theme.json styles for the block can still
+// change it.
 .wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button)) {
+	position: relative;
+	isolation: isolate;
 	margin: 0;
-	padding: 0.25em;
+	padding: 0;
 	border-width: 0;
 	border-style: solid;
 	border-radius: 0.25em;
-	// Set on hover below, through a custom property so the hover rule can
-	// stay at zero specificity.
-	background: var(--lamplighter-hover-background, none);
+	background: none;
 	color: inherit;
 	font: inherit;
 	letter-spacing: inherit;
@@ -40,10 +42,30 @@ $contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 	text-transform: inherit;
 }
 
-// With text, no padding, so the text lines up with the words around it (in
-// Navigation, for example). The icon alone keeps it for a larger target.
-.wp-block-lamplighter-dark-mode-toggle__button:where(.has-text:not(.wp-element-button)) {
-	padding: 0;
+// The icon alone: a hover background drawn a little outside the button, so
+// it doesn't take up room or move the icon, and a target of at least 44 by 44
+// pixels around it for fingers.
+.wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button, .has-text))::before,
+.wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button, .has-text))::after {
+	content: "";
+	position: absolute;
+}
+
+.wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button, .has-text))::before {
+	z-index: -1;
+	inset: -0.25em;
+	border-radius: inherit;
+	// Set on hover below, through a custom property so the hover rule can
+	// stay at zero specificity.
+	background: var(--lamplighter-hover-background, none);
+}
+
+.wp-block-lamplighter-dark-mode-toggle__button:where(:not(.wp-element-button, .has-text))::after {
+	top: 50%;
+	left: 50%;
+	width: max(100%, 44px);
+	height: max(100%, 44px);
+	transform: translate(-50%, -50%);
 }
 
 // Hover cues for the default style, at zero specificity so any theme rule
@@ -58,14 +80,9 @@ $contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg
 }
 
 // A visible focus ring for themes that don't style buttons; theme rules win.
+// It stands a little off the button, which has no padding of its own.
 :where(.wp-block-lamplighter-dark-mode-toggle__button:focus-visible) {
 	outline: 2px solid currentcolor;
-	outline-offset: 2px;
-}
-
-// Buttons with text have no padding, so the ring stands further off the
-// letters.
-:where(.wp-block-lamplighter-dark-mode-toggle__button.has-text:focus-visible) {
 	outline-offset: 0.3em;
 }
 
