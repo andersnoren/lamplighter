@@ -81,27 +81,18 @@ export function ownPalette( own, info ) {
 	const map = Object.fromEntries(
 		list.map( ( color ) => [ color.slug, color.color ] )
 	);
-	const value = ( role ) =>
-		info[ role ].raw
-			? ( own[ role ] ?? info[ role ].raw )
-			: map[ info[ role ].slug ];
+	// Fixed colors (not palette colors) don't switch, so they stay as they are.
+	const value = ( role ) => info[ role ].raw ?? map[ info[ role ].slug ];
 	const background = value( 'background' );
 	const lightness = luminance( background );
 	const scope = ':root[data-lamplighter-preview]';
-	let css = `${ scope }{color-scheme:${
+	const css = `${ scope }{color-scheme:${
 		lightness !== null && lightness < 0.2 ? 'dark' : 'light'
 	};${ list
 		.map(
 			( color ) => `--wp--preset--color--${ color.slug }:${ color.color }`
 		)
 		.join( ';' ) }}`;
-	[ 'background', 'text' ].forEach( ( role ) => {
-		if ( info[ role ].raw ) {
-			css += `${ scope } body{${
-				role === 'text' ? 'color' : 'background-color'
-			}:${ value( role ) }}`;
-		}
-	} );
 	return {
 		id: 'own',
 		title: __( 'Custom palette', 'lamplighter' ),
@@ -111,7 +102,7 @@ export function ownPalette( own, info ) {
 		css,
 		background,
 		text: value( 'text' ),
-		accent: info.accent.raw ?? map[ info.accent.slug ],
+		accent: value( 'accent' ),
 	};
 }
 
@@ -138,28 +129,14 @@ export function startingPoint( from, info ) {
 					from.palette[ slug ] ?? site[ slug ],
 				] )
 			),
-			background: null,
-			text: null,
 		};
 	}
 	const role = ( name ) => info[ name ].raw ?? site[ info[ name ].slug ];
-	const guessed = guess(
-		{
-			...site,
-			'lamplighter-background': role( 'background' ),
-			'lamplighter-text': role( 'text' ),
-		},
-		role( 'background' ),
-		role( 'text' )
-	);
+	const guessed = guess( site, role( 'background' ), role( 'text' ) );
 	return {
 		colors: Object.fromEntries(
 			Object.keys( site ).map( ( slug ) => [ slug, guessed[ slug ] ] )
 		),
-		background: info.background.raw
-			? guessed[ 'lamplighter-background' ]
-			: null,
-		text: info.text.raw ? guessed[ 'lamplighter-text' ] : null,
 	};
 }
 
@@ -254,8 +231,7 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 }
 
 /**
- * The color settings, one group per origin as under Styles, plus the
- * background and text where the theme sets them as raw values, and core's
+ * The color settings, one group per origin as under Styles, and core's
  * contrast warning.
  *
  * @param {Object}                   props
@@ -276,11 +252,6 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 	].filter( ( group ) => group.list.length );
 	const same = ( a, b ) =>
 		( a ?? '' ).toLowerCase() === ( b ?? '' ).toLowerCase();
-	const raw = [
-		{ slug: 'background', name: __( 'Background', 'lamplighter' ) },
-		{ slug: 'text', name: __( 'Text', 'lamplighter' ) },
-	].filter( ( role ) => info[ role.slug ].raw );
-
 	return (
 		<>
 			{ groups.map( ( group ) => (
@@ -314,32 +285,6 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 					} }
 				/>
 			) ) }
-			{ !! raw.length && (
-				<ColorGroup
-					label={ __( 'Background and text', 'lamplighter' ) }
-					colors={ raw.map( ( role ) => ( {
-						...role,
-						color: own[ role.slug ] ?? info[ role.slug ].raw,
-					} ) ) }
-					onChange={ ( slug, color ) =>
-						onChange( { ...own, [ slug ]: color } )
-					}
-					changed={ raw.some(
-						( role ) =>
-							! same(
-								own[ role.slug ] ?? info[ role.slug ].raw,
-								start[ role.slug ] ?? info[ role.slug ].raw
-							)
-					) }
-					onReset={ () => {
-						const changes = {};
-						raw.forEach( ( role ) => {
-							changes[ role.slug ] = start[ role.slug ] ?? null;
-						} );
-						onChange( { ...own, ...changes } );
-					} }
-				/>
-			) }
 			<ContrastChecker
 				backgroundColor={ palette.background }
 				textColor={ palette.text }

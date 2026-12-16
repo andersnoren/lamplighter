@@ -87,3 +87,21 @@ div.lamplighter-item {
 .lamplighter-color__picker .components-color-picker {
 	padding: 0;
 }
+
+.lamplighter-fixed {
+	margin: 0;
+
+	p,
+	ul {
+		margin: 0 0 4px;
+	}
+
+	ul {
+		list-style: disc;
+		padding-left: 20px;
+	}
+
+	li {
+		margin: 0;
+	}
+}

@@ -97,8 +97,8 @@ function lamplighter_get_palettes() {
 /**
  * Returns the owner's own colors for the active theme as palette data: the
  * site's palette (theme colors, then custom colors) with the saved values put
- * in, and the background and text where they're saved as raw values. Colors
- * with no saved value keep the one they have now.
+ * in. Colors with no saved value keep the one they have now, and colors set to
+ * fixed values under Styles (not palette colors) aren't switched.
  *
  * @return array|null
  */
@@ -122,11 +122,6 @@ function lamplighter_get_own_palette() {
 		'version'  => 3,
 		'settings' => array( 'color' => array( 'palette' => $palette ) ),
 	);
-	foreach ( array( 'background', 'text' ) as $key ) {
-		if ( $own[ $key ] ) {
-			$data['styles']['color'][ $key ] = $own[ $key ];
-		}
-	}
 	return $data;
 }
 
@@ -493,6 +488,7 @@ function lamplighter_editor_settings( $settings ) {
 		'background' => $use( wp_get_global_styles( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
 		'text'       => $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) ),
 		'accent'     => $use( wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) ), array( 'accent', 'accent-1', 'primary' ) ),
+		'fixed'      => lamplighter_fixed_colors(),
 	);
 	// For users who can't read the site settings through the REST API.
 	$settings['lamplighterOptions'] = lamplighter_get_options();
@@ -539,14 +535,12 @@ function lamplighter_register_setting() {
 							'additionalProperties' => array(
 								'type'                 => 'object',
 								'properties'           => array(
-									'colors'     => array(
+									'colors' => array(
 										'type' => 'object',
 										'additionalProperties' => array( 'type' => 'string' ),
 									),
-									'background' => array( 'type' => array( 'string', 'null' ) ),
-									'text'       => array( 'type' => array( 'string', 'null' ) ),
-									// The palette they were made from, for Reset colors.
-									'from'       => array( 'type' => array( 'string', 'null' ) ),
+									// The palette it was made from, for Reset colors.
+									'from'   => array( 'type' => array( 'string', 'null' ) ),
 								),
 								'additionalProperties' => false,
 							),
@@ -575,10 +569,8 @@ function lamplighter_sanitize_options( $options ) {
 			continue;
 		}
 		$own[ $theme ] = array(
-			'colors'     => array(),
-			'background' => $hex( $colors['background'] ?? null ),
-			'text'       => $hex( $colors['text'] ?? null ),
-			'from'       => is_string( $colors['from'] ?? null ) && preg_match( '/^[\w-]+$/', $colors['from'] ) ? $colors['from'] : null,
+			'colors' => array(),
+			'from'   => is_string( $colors['from'] ?? null ) && preg_match( '/^[\w-]+$/', $colors['from'] ) ? $colors['from'] : null,
 		);
 		foreach ( (array) ( $colors['colors'] ?? array() ) as $slug => $color ) {
 			if ( preg_match( '/^[\w-]+$/', $slug ) && $hex( $color ) ) {
@@ -652,4 +644,39 @@ function lamplighter_theme_notice() {
 		/* translators: %s: The active theme's name. */
 		: __( 'Lamplighter needs a block theme. Your active theme, %s, is a classic theme, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' );
 	wp_admin_notice( sprintf( esc_html( $message ), esc_html( wp_get_theme()->get( 'Name' ) ) ), array( 'type' => 'warning' ) );
+}
+
+/**
+ * Which of the site's main colors are set to fixed values instead of palette
+ * colors, so the custom palette can't switch them: the body's background and
+ * text, then elements, as listed in the Palettes panel.
+ *
+ * @return string[] Background, text, link, button, heading, caption, cite.
+ */
+function lamplighter_fixed_colors() {
+	$styles = (array) wp_get_global_styles();
+	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/^\s*(?:var\b|inherit|initial|unset|currentcolor|transparent)/i', $value );
+	$checks = array(
+		'background' => array( array( 'color', 'background' ) ),
+		'text'       => array( array( 'color', 'text' ) ),
+		'link'       => array( array( 'elements', 'link', 'color', 'text' ), array( 'elements', 'link', ':hover', 'color', 'text' ) ),
+		'button'     => array( array( 'elements', 'button', 'color', 'text' ), array( 'elements', 'button', 'color', 'background' ) ),
+		'heading'    => array(),
+		'caption'    => array( array( 'elements', 'caption', 'color', 'text' ), array( 'elements', 'caption', 'color', 'background' ) ),
+		'cite'       => array( array( 'elements', 'cite', 'color', 'text' ) ),
+	);
+	foreach ( array( 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ) as $element ) {
+		$checks['heading'][] = array( 'elements', $element, 'color', 'text' );
+		$checks['heading'][] = array( 'elements', $element, 'color', 'background' );
+	}
+	$found = array();
+	foreach ( $checks as $id => $paths ) {
+		foreach ( $paths as $path ) {
+			if ( $fixed( _wp_array_get( $styles, $path ) ) ) {
+				$found[] = $id;
+				break;
+			}
+		}
+	}
+	return $found;
 }

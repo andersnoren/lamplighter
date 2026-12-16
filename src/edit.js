@@ -24,6 +24,7 @@ import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
 	BaseControl,
+	ExternalLink,
 	Dropdown,
 	FlexItem,
 	Icon,
@@ -497,6 +498,20 @@ export default function Edit( { attributes, setAttributes } ) {
 				)
 			: __( 'Edited', 'lamplighter' ) );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
+	// Colors set to fixed values under Styles, which the custom palette can't
+	// switch, as lamplighter_fixed_colors() lists them.
+	const fixedLabels = {
+		background: __( 'Background', 'lamplighter' ),
+		text: __( 'Text', 'lamplighter' ),
+		link: __( 'Links', 'lamplighter' ),
+		button: __( 'Buttons', 'lamplighter' ),
+		heading: __( 'Headings', 'lamplighter' ),
+		caption: __( 'Captions', 'lamplighter' ),
+		cite: __( 'Citations', 'lamplighter' ),
+	};
+	const fixedNames = ( info?.fixed ?? [] )
+		.map( ( id ) => fixedLabels[ id ] )
+		.filter( Boolean );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
 	// first text shows there too (as the placeholder).
@@ -741,6 +756,40 @@ export default function Edit( { attributes, setAttributes } ) {
 								}
 								__nextHasNoMarginBottom
 							/>
+							{ alternateItem?.id === 'own' &&
+								!! fixedNames.length && (
+									<div className="lamplighter-fixed components-base-control__help">
+										<p>
+											{ __(
+												'These are set to fixed colors under Styles, so they won’t switch:',
+												'lamplighter'
+											) }
+										</p>
+										<ul>
+											{ fixedNames.map( ( name ) => (
+												<li key={ name }>{ name }</li>
+											) ) }
+										</ul>
+										<p>
+											{ __(
+												'Choose palette colors for them to make them switch.',
+												'lamplighter'
+											) }
+											{ canEditStyles &&
+												! inSiteEditor && (
+													<>
+														{ ' ' }
+														<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
+															{ __(
+																'Open Styles',
+																'lamplighter'
+															) }
+														</ExternalLink>
+													</>
+												) }
+										</p>
+									</div>
+								) }
 						</VStack>
 					</PanelBody>
 				</InspectorControls>
