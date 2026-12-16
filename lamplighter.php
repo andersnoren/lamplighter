@@ -23,6 +23,9 @@ add_action( 'init', fn() => register_block_type( __DIR__ . '/build' ) );
 add_action( 'init', 'lamplighter_register_setting' );
 add_action( 'add_option_lamplighter', 'lamplighter_clear_caches' );
 add_action( 'update_option_lamplighter', 'lamplighter_clear_caches' );
+// Where core clears its own theme.json caches.
+add_action( 'switch_theme', fn() => delete_transient( 'lamplighter_palettes' ) );
+add_action( 'start_previewing_theme', fn() => delete_transient( 'lamplighter_palettes' ) );
 add_filter( 'block_editor_settings_all', 'lamplighter_editor_settings' );
 add_action( 'admin_notices', 'lamplighter_theme_notice' );
 
