@@ -108,6 +108,32 @@ document.addEventListener( 'lamplighter', ( event ) => {
 } );
 ```
 
+### Palettes
+
+Themes and plugins can add, change or remove the palettes Lamplighter switches between with the `lamplighter_palettes` filter. Each palette is keyed by slug and has a title and its colors as theme.json data, `settings.color.palette` and optionally `styles.color`. Palettes without colors are left out, and the slugs `current` and `own` are reserved.
+
+```php
+add_filter( 'lamplighter_palettes', function ( $palettes ) {
+	$palettes['midnight'] = array(
+		'title' => 'Midnight',
+		'data'  => array(
+			'version'  => 3,
+			'settings' => array(
+				'color' => array(
+					'palette' => array(
+						array( 'slug' => 'base', 'name' => 'Base', 'color' => '#14161a' ),
+						array( 'slug' => 'contrast', 'name' => 'Contrast', 'color' => '#e8e6e3' ),
+					),
+				),
+			),
+		),
+	);
+	return $palettes;
+} );
+```
+
+Use the same slugs as the theme’s own palette, so its blocks pick up the new colors.
+
 ### Caching
 
 When the palettes are changed, Lamplighter clears the page caches of common caching plugins and hosts: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com.

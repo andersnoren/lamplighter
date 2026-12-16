@@ -67,6 +67,23 @@ function lamplighter_get_palettes() {
 			'data'  => $data,
 		);
 	}
+	/**
+	 * Filters the theme's palettes Lamplighter can switch between, before the
+	 * site owner's own colors are added.
+	 *
+	 * Each palette is keyed by slug and has a title and its colors as
+	 * theme.json data: `settings.color.palette` (a list of slug, name and
+	 * color) and, optionally, `styles.color`. Palettes without colors are
+	 * left out. The slugs `current` and `own` are reserved.
+	 *
+	 * @param array $palettes Palettes by slug, each with `title` and `data`.
+	 */
+	$palettes = array_filter(
+		(array) apply_filters( 'lamplighter_palettes', $palettes ),
+		fn( $palette, $slug ) => ! in_array( $slug, array( 'current', 'own' ), true ) && isset( $palette['title'] ) && ! empty( $palette['data']['settings']['color']['palette'] ),
+		ARRAY_FILTER_USE_BOTH
+	);
+
 	$own = lamplighter_get_own_palette();
 	if ( $own ) {
 		$palettes['own'] = array(

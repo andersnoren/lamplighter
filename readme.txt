@@ -117,6 +117,30 @@ The `<html>` element gets `data-lamplighter="light"` or `data-lamplighter="dark"
 
 Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.set( 'dark' )` switches and remembers the choice, and `window.lamplighter.toggle()` switches to the other one. A `lamplighter` event is fired on `document` with the new value as `event.detail` whenever it changes.
 
+= Can a theme or plugin add palettes? =
+
+Yes, with the `lamplighter_palettes` filter. Each palette has a title and its colors in theme.json form:
+
+    add_filter( 'lamplighter_palettes', function ( $palettes ) {
+        $palettes['midnight'] = array(
+            'title' => 'Midnight',
+            'data'  => array(
+                'version'  => 3,
+                'settings' => array(
+                    'color' => array(
+                        'palette' => array(
+                            array( 'slug' => 'base', 'name' => 'Base', 'color' => '#14161a' ),
+                            array( 'slug' => 'contrast', 'name' => 'Contrast', 'color' => '#e8e6e3' ),
+                        ),
+                    ),
+                ),
+            ),
+        );
+        return $palettes;
+    } );
+
+Use the same slugs as the theme’s own palette, so its blocks pick up the new colors.
+
 == Screenshots ==
 
 1. Lamplighter adds a toggle that switches your site to your theme’s own dark palette.
