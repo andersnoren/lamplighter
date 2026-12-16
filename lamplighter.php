@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name:       Lamplighter – Dark Mode Toggle for Block Themes
- * Description:       A dark mode toggle that switches your block theme between its own color palettes.
+ * Description:       Lets visitors switch between your block theme’s own light and dark color palettes.
  * Version:           1.0.0
  * Requires at least: 6.6
  * Requires PHP:      7.4

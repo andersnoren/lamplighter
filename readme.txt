@@ -8,7 +8,7 @@ Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A dark mode toggle that uses your theme’s own colors. Visitors switch your block theme between its light and dark palettes.
+Lets visitors switch between your block theme’s own light and dark color palettes.
 
 == Description ==
 
