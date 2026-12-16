@@ -45,22 +45,40 @@ import {
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
-import {
-	arrowUpRight,
-	check,
-	pullLeft,
-	pullRight,
-	styles as iconContrast,
-} from '@wordpress/icons';
+import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
 
-// The Display menu's icons, drawn like core's pullLeft: the block stands for
-// the toggle's icon, the lines for its text.
+// The Display menu's and the text position's icons, Anders's (Figma
+// “Lamplighter”): the moon stands for the toggle's icon, the line for its
+// text.
 const displayIcon = (
 	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-		<path d="M15 18H9V6h6v12Z" />
+		<path d="M10.9 8C10.68 8.71 10.67 9.46 10.85 10.18C11.03 10.9 11.4 11.55 11.92 12.08C12.45 12.6 13.1 12.97 13.82 13.15C14.54 13.33 15.29 13.32 16 13.1C15.79 13.78 15.42 14.39 14.91 14.87C14.39 15.36 13.77 15.71 13.08 15.88C12.4 16.05 11.68 16.04 11 15.85C10.32 15.66 9.7 15.3 9.2 14.8C8.7 14.3 8.34 13.68 8.15 13C7.96 12.32 7.95 11.6 8.12 10.92C8.29 10.23 8.64 9.61 9.13 9.09C9.61 8.58 10.22 8.21 10.9 8Z" />
 	</svg>
 );
-// The icon sets in the Display menu, as their light-colors icon, from Anders's
+const displayText = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M8 12h8" stroke="currentColor" strokeWidth="1.5" />
+	</svg>
+);
+const displayBoth = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M13 12h7" stroke="currentColor" strokeWidth="1.5" />
+		<path d="M6.17 9C6.01 9.53 6 10.1 6.14 10.64C6.27 11.17 6.55 11.67 6.94 12.06C7.33 12.45 7.83 12.73 8.36 12.86C8.9 13 9.47 12.99 10 12.83C9.85 13.33 9.56 13.79 9.18 14.16C8.8 14.52 8.32 14.78 7.81 14.91C7.3 15.04 6.76 15.03 6.25 14.89C5.74 14.75 5.27 14.48 4.9 14.1C4.52 13.73 4.25 13.26 4.11 12.75C3.97 12.24 3.96 11.7 4.09 11.19C4.22 10.68 4.48 10.2 4.84 9.82C5.21 9.44 5.67 9.15 6.17 9Z" />
+	</svg>
+);
+const textBefore = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M4 12h7" stroke="currentColor" strokeWidth="1.5" />
+		<path d="M16.17 9C16.01 9.53 16 10.1 16.14 10.64C16.27 11.17 16.55 11.67 16.94 12.06C17.33 12.45 17.83 12.73 18.36 12.86C18.9 13 19.47 12.99 20 12.83C19.85 13.33 19.56 13.79 19.18 14.16C18.8 14.52 18.32 14.78 17.81 14.91C17.3 15.04 16.76 15.03 16.25 14.89C15.74 14.75 15.27 14.48 14.9 14.1C14.52 13.73 14.25 13.26 14.11 12.75C13.97 12.24 13.96 11.7 14.09 11.19C14.22 10.68 14.48 10.2 14.84 9.82C15.21 9.44 15.67 9.15 16.17 9Z" />
+	</svg>
+);
+const textAfter = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M13 12h7" stroke="currentColor" strokeWidth="1.5" />
+		<path d="M6.17 9C6.01 9.53 6 10.1 6.14 10.64C6.27 11.17 6.55 11.67 6.94 12.06C7.33 12.45 7.83 12.73 8.36 12.86C8.9 13 9.47 12.99 10 12.83C9.85 13.33 9.56 13.79 9.18 14.16C8.8 14.52 8.32 14.78 7.81 14.91C7.3 15.04 6.76 15.03 6.25 14.89C5.74 14.75 5.27 14.48 4.9 14.1C4.52 13.73 4.25 13.26 4.11 12.75C3.97 12.24 3.96 11.7 4.09 11.19C4.22 10.68 4.48 10.2 4.84 9.82C5.21 9.44 5.67 9.15 6.17 9Z" />
+	</svg>
+);
+// The icon sets in the Icon menu, as their light-colors icon, from Anders's
 // drawings (the lamp is still a placeholder).
 const iconSunMoon = (
 	<svg
@@ -88,29 +106,6 @@ const iconLamp = (
 );
 
 // Icon and text, without a side: the position buttons show the side.
-const displayBoth = (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		viewBox="0 0 24 24"
-		style={ { fill: 'none' } }
-		stroke="currentColor"
-		strokeWidth="1.5"
-	>
-		<path d="M14 18h-4V6h4v12Z" fill="currentColor" stroke="none" />
-		<path d="M3 9.25h4.5m0 5.5H3M16.5 9.25H21m0 5.5h-4.5" />
-	</svg>
-);
-const displayText = (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		viewBox="0 0 24 24"
-		style={ { fill: 'none' } }
-		stroke="currentColor"
-		strokeWidth="1.5"
-	>
-		<path d="M8.5 9.25h7m0 5.5h-7" />
-	</svg>
-);
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -409,16 +404,16 @@ export default function Edit( { attributes, setAttributes } ) {
 	// As Media & Text's media position: the pressed button shows where the
 	// text is (with Display set to icon and text). Before and after follow
 	// the reading direction, so the icons swap in right-to-left languages. In
-	// the icons the block stands for our icon and the lines for the text.
+	// the icons the moon stands for our icon and the line for the text.
 	const positions = [
 		{
 			value: 'before',
-			icon: isRTL() ? pullLeft : pullRight,
+			icon: isRTL() ? textAfter : textBefore,
 			title: __( 'Text before the icon', 'lamplighter' ),
 		},
 		{
 			value: 'after',
-			icon: isRTL() ? pullRight : pullLeft,
+			icon: isRTL() ? textBefore : textAfter,
 			title: __( 'Text after the icon', 'lamplighter' ),
 		},
 	];
