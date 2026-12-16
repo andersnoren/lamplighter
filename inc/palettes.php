@@ -71,13 +71,14 @@ function lamplighter_get_palettes() {
 }
 
 /**
- * Returns a color's relative luminance (0–1).
+ * Returns a color as linear sRGB (0–1 each), following preset references
+ * into the palette; hex only.
  *
  * @param string $value   Color.
  * @param array  $palette Colors by slug.
- * @return float|null
+ * @return float[]|null
  */
-function lamplighter_luminance( $value, $palette ) {
+function lamplighter_rgb( $value, $palette ) {
 	$i = 0;
 	while ( $i++ < 3 && is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ) {
 		$value = $palette[ $m[1] ] ?? null;
@@ -86,16 +87,45 @@ function lamplighter_luminance( $value, $palette ) {
 		return null;
 	}
 	$hex = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
-	$lum = 0;
-	foreach ( array( 0.2126, 0.7152, 0.0722 ) as $i => $weight ) {
-		$c    = hexdec( substr( $hex, $i * 2, 2 ) ) / 255;
-		$lum += $weight * ( $c <= 0.04045 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 ) );
+	$rgb = array();
+	foreach ( array( 0, 2, 4 ) as $i ) {
+		$c     = hexdec( substr( $hex, $i, 2 ) ) / 255;
+		$rgb[] = $c <= 0.04045 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 );
 	}
-	return $lum;
+	return $rgb;
 }
 
 /**
- * Returns a palette's data and background luminance.
+ * Returns a color's relative luminance (0–1).
+ *
+ * @param float[]|null $rgb Linear sRGB.
+ * @return float|null
+ */
+function lamplighter_luminance( $rgb ) {
+	return $rgb ? 0.2126 * $rgb[0] + 0.7152 * $rgb[1] + 0.0722 * $rgb[2] : null;
+}
+
+/**
+ * Returns a color in OKLab.
+ *
+ * @param float[] $rgb Linear sRGB.
+ * @return float[]
+ */
+function lamplighter_oklab( $rgb ) {
+	list( $r, $g, $b ) = $rgb;
+	$l                 = pow( 0.4122214708 * $r + 0.5363325363 * $g + 0.0514459929 * $b, 1 / 3 );
+	$m                 = pow( 0.2119034982 * $r + 0.6806995451 * $g + 0.1073969566 * $b, 1 / 3 );
+	$s                 = pow( 0.0883024619 * $r + 0.2817188376 * $g + 0.6299787005 * $b, 1 / 3 );
+	return array(
+		0.2104542553 * $l + 0.7936177850 * $m - 0.0040720468 * $s,
+		1.9779984951 * $l - 2.4285922050 * $m + 0.4505937099 * $s,
+		0.0259040371 * $l + 0.7827717662 * $m - 0.8086757660 * $s,
+	);
+}
+
+/**
+ * Returns a palette's data, its background luminance, and its background
+ * and text in OKLab (null where they can't be read).
  *
  * @param string $id `current` or a slug.
  * @return array|null
@@ -103,6 +133,7 @@ function lamplighter_luminance( $value, $palette ) {
 function lamplighter_get_state( $id ) {
 	$lists      = (array) wp_get_global_settings( array( 'color', 'palette' ) );
 	$background = wp_get_global_styles( array( 'color', 'background' ) );
+	$text       = wp_get_global_styles( array( 'color', 'text' ) );
 	$data       = null;
 	if ( 'current' !== $id ) {
 		$data = lamplighter_get_palettes()[ $id ]['data'] ?? null;
@@ -111,21 +142,67 @@ function lamplighter_get_state( $id ) {
 		}
 		$lists[]    = $data['settings']['color']['palette'];
 		$background = $data['styles']['color']['background'] ?? $background;
+		$text       = $data['styles']['color']['text'] ?? $text;
 	}
 	$palette = array();
 	foreach ( $lists as $list ) {
 		$palette = array_merge( $palette, array_column( (array) $list, 'color', 'slug' ) );
 	}
+	$background = lamplighter_rgb( $background, $palette ) ?? lamplighter_rgb( $palette['base'] ?? $palette['background'] ?? '', $palette );
+	$text       = lamplighter_rgb( $text, $palette ) ?? lamplighter_rgb( $palette['contrast'] ?? $palette['foreground'] ?? '', $palette );
 	return array(
-		'data'      => $data,
-		'luminance' => lamplighter_luminance( $background, $palette ) ?? lamplighter_luminance( $palette['base'] ?? $palette['background'] ?? '', $palette ),
+		'data'       => $data,
+		'luminance'  => lamplighter_luminance( $background ),
+		'background' => $background ? lamplighter_oklab( $background ) : null,
+		'text'       => $text ? lamplighter_oklab( $text ) : null,
 	);
 }
 
 /**
+ * Scores a palette as the automatic alternate to the site's colors; lowest
+ * wins. The theme's own colors come first if they're on the other side of
+ * light and dark. Then palettes that clearly are (a luminance difference of
+ * 0.5 or more), the calmest first: least colorful (OKLCH chroma of background
+ * and text) and closest to the site's colors swapped (OKLab distance from
+ * the palette's background to the site's text and back). Otherwise the most
+ * different.
+ *
+ * @param string $id      Palette slug.
+ * @param array  $state   The palette's state.
+ * @param array  $site    The site's current colors.
+ * @return float
+ */
+function lamplighter_score( $id, $state, $site ) {
+	$diff = abs( $state['luminance'] - $site['luminance'] );
+	if ( $diff < 0.5 ) {
+		return 10 - $diff;
+	}
+	if ( 'default' === $id ) {
+		return -1;
+	}
+	if ( ! $state['background'] || ! $state['text'] || ! $site['background'] || ! $site['text'] ) {
+		return 2 - $diff;
+	}
+	$chroma = hypot( $state['background'][1], $state['background'][2] ) + hypot( $state['text'][1], $state['text'][2] );
+	$swap   = ( lamplighter_distance( $state['background'], $site['text'] ) + lamplighter_distance( $state['text'], $site['background'] ) ) / 2;
+	return $chroma + $swap;
+}
+
+/**
+ * Returns the distance between two OKLab colors.
+ *
+ * @param float[] $a Color.
+ * @param float[] $b Color.
+ * @return float
+ */
+function lamplighter_distance( $a, $b ) {
+	return sqrt( pow( $a[0] - $b[0], 2 ) + pow( $a[1] - $b[1], 2 ) + pow( $a[2] - $b[2], 2 ) );
+}
+
+/**
  * Returns the site's current colors and the alternate, the darker named
- * “dark”. The automatic alternate is the theme's own colors if on the other
- * side of light and dark, else the most different.
+ * “dark”; with none chosen, the alternate is the palette with the lowest
+ * score.
  *
  * @return array|null
  */
@@ -133,14 +210,13 @@ function lamplighter_get_config() {
 	$options   = lamplighter_get_options();
 	$default   = lamplighter_get_state( 'current' );
 	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
-	$best      = -1;
+	$best      = INF;
 	foreach ( $alternate || ! $default ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
-		$diff  = abs( $state['luminance'] - $default['luminance'] );
-		$diff  = 'default' === $id && $diff >= 0.5 ? 2 : $diff;
-		if ( $diff > $best ) {
+		$score = null === $state['luminance'] ? INF : lamplighter_score( $id, $state, $default );
+		if ( $score < $best ) {
 			$alternate = $state;
-			$best      = $diff;
+			$best      = $score;
 		}
 	}
 	if ( ! $default || ! $alternate ) {
@@ -237,6 +313,7 @@ function lamplighter_enqueue() {
  * @return array
  */
 function lamplighter_editor_settings( $settings ) {
+	$current = lamplighter_get_state( 'current' );
 	foreach ( array( 'current' => array( 'title' => __( 'Current site colors', 'lamplighter' ) ) ) + lamplighter_get_palettes() as $id => $palette ) {
 		$state                     = lamplighter_get_state( $id );
 		$settings['lamplighter'][] = array(
@@ -244,6 +321,8 @@ function lamplighter_editor_settings( $settings ) {
 			'title'     => $palette['title'],
 			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
 			'luminance' => $state['luminance'],
+			// The automatic pick in the editor is the lowest score.
+			'score'     => 'current' === $id || null === $state['luminance'] || ! $current ? null : lamplighter_score( $id, $state, $current ),
 			// For the preview in the editor.
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 		);

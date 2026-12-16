@@ -64,29 +64,23 @@ const iconSunMoon = (
 );
 
 /**
- * The alternate the front end will use when none is chosen: the theme's
- * default if it's on the other side of light and dark, else the palette that
- * differs most. Mirrors lamplighter_get_config().
+ * The alternate the front end will use when none is chosen: the palette with
+ * the lowest score from lamplighter_score(), as lamplighter_get_config().
  *
  * @param {Object[]} palettes Palettes from the editor settings.
- * @param {Object}   current  The site's current colors.
  * @return {Object|undefined} The palette.
  */
-function getAutomatic( palettes, current ) {
+function getAutomatic( palettes ) {
 	let best;
-	let bestDiff = -1;
-	palettes
-		.filter( ( palette ) => palette.id !== 'current' )
-		.forEach( ( palette ) => {
-			let diff = Math.abs( palette.luminance - current.luminance );
-			if ( palette.id === 'default' && diff >= 0.5 ) {
-				diff = 2;
-			}
-			if ( diff > bestDiff ) {
-				best = palette;
-				bestDiff = diff;
-			}
-		} );
+	palettes.forEach( ( palette ) => {
+		if (
+			palette.id !== 'current' &&
+			palette.score !== null &&
+			( ! best || palette.score < best.score )
+		) {
+			best = palette;
+		}
+	} );
 	return best;
 }
 
@@ -268,7 +262,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			palette.id !== 'current' &&
 			( palette.id !== 'default' || ! sameAsCurrent( palette ) )
 	);
-	const automatic = current && getAutomatic( choices, current );
+	const automatic = current && getAutomatic( choices );
 	const alternateItem =
 		choices.find( ( palette ) => palette.id === alternatePalette ) ??
 		automatic;
