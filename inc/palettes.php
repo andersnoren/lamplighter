@@ -480,14 +480,19 @@ function lamplighter_editor_settings( $settings ) {
 		);
 	};
 
+	$text = $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) );
+	$link = wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) );
+	$link = is_string( $link ) && preg_match( '/^\s*(?:inherit|currentcolor)\s*$/i', $link ) ? $text : $use( $link, array() );
+
 	$settings['lamplighterColors'] = array(
 		'stylesheet' => get_stylesheet(),
 		'blockTheme' => wp_is_block_theme(),
 		'theme'      => array_values( (array) ( $lists['theme'] ?? array() ) ),
 		'custom'     => array_values( (array) ( $lists['custom'] ?? array() ) ),
 		'background' => $use( wp_get_global_styles( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
-		'text'       => $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) ),
-		'accent'     => $use( wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) ), array( 'accent', 'accent-1', 'primary' ) ),
+		'text'       => $text,
+		// Links: the text color when they inherit it, nothing when unset.
+		'accent'     => $link,
 		// For the contrast check: what headings and buttons use, where set.
 		'heading'    => $use( wp_get_global_styles( array( 'elements', 'heading', 'color', 'text' ) ), array() ),
 		'buttonText' => $use( wp_get_global_styles( array( 'elements', 'button', 'color', 'text' ) ), array() ),
@@ -661,7 +666,8 @@ function lamplighter_theme_notice() {
  */
 function lamplighter_fixed_colors() {
 	$styles = (array) wp_get_global_styles();
-	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/^\s*(?:var\b|inherit|initial|unset|currentcolor|transparent)/i', $value );
+	// A value that uses no palette color (or other variable) and isn't a keyword.
+	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/var\b|^\s*(?:inherit|initial|unset|currentcolor|transparent)\s*$/i', $value );
 	$checks = array(
 		'background' => array( array( 'color', 'background' ) ),
 		'text'       => array( array( 'color', 'text' ) ),
