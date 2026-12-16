@@ -128,14 +128,34 @@ function PaletteItem( { palette, title, end, ...props } ) {
 
 /**
  * The colors to switch to: a row that opens a popover, as core's color
- * controls do, with core's menu inside (arrow keys, radio items).
+ * controls do, with core's menu inside (arrow keys, radio items). The
+ * palettes are grouped into dark and light (by background luminance, the
+ * same 0.2 that sets `color-scheme` on the front end), the side opposite the
+ * site's colors first.
  *
  * @param {Object}               props
  * @param {Object[]}             props.options  Palettes to choose from.
  * @param {Object}               props.value    The chosen palette.
+ * @param {Object}               props.current  The site's current colors.
  * @param {(id: string) => void} props.onChange Called with a palette's id.
  */
-function PaletteDropdown( { options, value, onChange } ) {
+function PaletteDropdown( { options, value, current, onChange } ) {
+	const isDark = ( palette ) =>
+		palette.luminance !== null && palette.luminance < 0.2;
+	const groups = [
+		{
+			label: __( 'Dark', 'lamplighter' ),
+			palettes: options.filter( isDark ),
+		},
+		{
+			label: __( 'Light', 'lamplighter' ),
+			palettes: options.filter( ( palette ) => ! isDark( palette ) ),
+		},
+	];
+	if ( current && isDark( current ) ) {
+		groups.reverse();
+	}
+	const shown = groups.filter( ( group ) => group.palettes.length );
 	return (
 		<Dropdown
 			className="lamplighter-dropdown"
@@ -160,27 +180,34 @@ function PaletteDropdown( { options, value, onChange } ) {
 					aria-label={ __( 'Palette to switch to', 'lamplighter' ) }
 					className="lamplighter-dropdown__content"
 				>
-					<MenuGroup>
-						{ options.map( ( palette ) => (
-							<MenuItem
-								key={ palette.id }
-								role="menuitemradio"
-								isSelected={ palette.id === value.id }
-								icon={ palette.id === value.id ? check : null }
-								onClick={ () => {
-									onChange( palette.id );
-									onClose();
-								} }
-							>
-								<HStack justify="flex-start">
-									<Swatches colors={ palette.colors } />
-									<span className="lamplighter-item__title">
-										{ palette.title }
-									</span>
-								</HStack>
-							</MenuItem>
-						) ) }
-					</MenuGroup>
+					{ shown.map( ( group ) => (
+						<MenuGroup
+							key={ group.label }
+							label={ shown.length > 1 ? group.label : undefined }
+						>
+							{ group.palettes.map( ( palette ) => (
+								<MenuItem
+									key={ palette.id }
+									role="menuitemradio"
+									isSelected={ palette.id === value.id }
+									icon={
+										palette.id === value.id ? check : null
+									}
+									onClick={ () => {
+										onChange( palette.id );
+										onClose();
+									} }
+								>
+									<HStack justify="flex-start">
+										<Swatches colors={ palette.colors } />
+										<span className="lamplighter-item__title">
+											{ palette.title }
+										</span>
+									</HStack>
+								</MenuItem>
+							) ) }
+						</MenuGroup>
+					) ) }
 				</NavigableMenu>
 			) }
 		/>
@@ -513,6 +540,7 @@ export default function Edit( { attributes, setAttributes } ) {
 									<PaletteDropdown
 										options={ choices }
 										value={ alternateItem }
+										current={ current }
 										onChange={ ( id ) =>
 											setOptions( { alternate: id } )
 										}
