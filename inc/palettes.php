@@ -59,7 +59,7 @@ function lamplighter_get_palettes() {
 			continue;
 		}
 		$slug = sanitize_title( $variation['slug'] ?? $variation['title'] );
-		while ( isset( $palettes[ $slug ] ) || 'current' === $slug ) {
+		while ( isset( $palettes[ $slug ] ) || in_array( $slug, array( 'current', 'own' ), true ) ) {
 			$slug .= '-2';
 		}
 		$palettes[ $slug ] = array(
@@ -67,7 +67,50 @@ function lamplighter_get_palettes() {
 			'data'  => $data,
 		);
 	}
+	$own = lamplighter_get_own_palette();
+	if ( $own ) {
+		$palettes['own'] = array(
+			'title' => __( 'Your own colors', 'lamplighter' ),
+			'data'  => $own,
+		);
+	}
 	return $palettes;
+}
+
+/**
+ * Returns the owner's own colors for the active theme as palette data: the
+ * site's palette (theme colors, then custom colors) with the saved values put
+ * in, and the background and text where they're saved as raw values. Colors
+ * with no saved value keep the one they have now.
+ *
+ * @return array|null
+ */
+function lamplighter_get_own_palette() {
+	$own = lamplighter_get_options()['own'][ get_stylesheet() ] ?? null;
+	if ( ! $own ) {
+		return null;
+	}
+	$lists   = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	$palette = array();
+	foreach ( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ) as $color ) {
+		if ( isset( $color['slug'], $color['color'] ) ) {
+			$color['color'] = $own['colors'][ $color['slug'] ] ?? $color['color'];
+			$palette[]      = $color;
+		}
+	}
+	if ( ! $palette ) {
+		return null;
+	}
+	$data = array(
+		'version'  => 3,
+		'settings' => array( 'color' => array( 'palette' => $palette ) ),
+	);
+	foreach ( array( 'background', 'text' ) as $key ) {
+		if ( $own[ $key ] ) {
+			$data['styles']['color'][ $key ] = $own[ $key ];
+		}
+	}
+	return $data;
 }
 
 /**
@@ -233,6 +276,9 @@ function lamplighter_score( $id, $state, $site, $applied ) {
 	}
 	if ( 'default' === $id ) {
 		return $applied ? -1 : null;
+	}
+	if ( 'own' === $id ) {
+		return null;
 	}
 	if ( ! $state['background'] || ! $state['text'] || ! $site['background'] || ! $site['text'] ) {
 		return 2 - $diff;
@@ -423,19 +469,37 @@ function lamplighter_register_setting() {
 		'lamplighter',
 		'lamplighter',
 		array(
-			'type'         => 'object',
+			'type'              => 'object',
 			// Shown in the editor's save panel.
-			'label'        => __( 'Dark mode toggle', 'lamplighter' ),
-			'default'      => array(
+			'label'             => __( 'Dark mode toggle', 'lamplighter' ),
+			'default'           => array(
 				'alternate' => '',
 				'system'    => true,
+				'own'       => array(),
 			),
-			'show_in_rest' => array(
+			'sanitize_callback' => 'lamplighter_sanitize_options',
+			'show_in_rest'      => array(
 				'schema' => array(
 					'type'                 => 'object',
 					'properties'           => array(
 						'alternate' => array( 'type' => 'string' ),
 						'system'    => array( 'type' => 'boolean' ),
+						// The owner's own colors, by theme (stylesheet).
+						'own'       => array(
+							'type'                 => 'object',
+							'additionalProperties' => array(
+								'type'                 => 'object',
+								'properties'           => array(
+									'colors'     => array(
+										'type' => 'object',
+										'additionalProperties' => array( 'type' => 'string' ),
+									),
+									'background' => array( 'type' => array( 'string', 'null' ) ),
+									'text'       => array( 'type' => array( 'string', 'null' ) ),
+								),
+								'additionalProperties' => false,
+							),
+						),
 					),
 					'additionalProperties' => false,
 				),
@@ -445,16 +509,45 @@ function lamplighter_register_setting() {
 }
 
 /**
+ * Cleans the site-wide settings: hex colors only, and slugs and theme names
+ * as WordPress writes them.
+ *
+ * @param mixed $options Settings.
+ * @return array
+ */
+function lamplighter_sanitize_options( $options ) {
+	$options = (array) $options;
+	$hex     = fn( $color ) => is_string( $color ) && preg_match( '/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $color ) ? strtolower( $color ) : null;
+	$own     = array();
+	foreach ( (array) ( $options['own'] ?? array() ) as $theme => $colors ) {
+		if ( ! preg_match( '/^[\w.-]+$/', $theme ) || ! is_array( $colors ) ) {
+			continue;
+		}
+		$own[ $theme ] = array(
+			'colors'     => array(),
+			'background' => $hex( $colors['background'] ?? null ),
+			'text'       => $hex( $colors['text'] ?? null ),
+		);
+		foreach ( (array) ( $colors['colors'] ?? array() ) as $slug => $color ) {
+			if ( preg_match( '/^[\w-]+$/', $slug ) && $hex( $color ) ) {
+				$own[ $theme ]['colors'][ $slug ] = $hex( $color );
+			}
+		}
+	}
+	return array(
+		'alternate' => sanitize_key( $options['alternate'] ?? '' ),
+		'system'    => (bool) ( $options['system'] ?? true ),
+		'own'       => $own,
+	);
+}
+
+/**
  * Returns the site-wide settings with their defaults.
  *
  * @return array
  */
 function lamplighter_get_options() {
-	$options = (array) get_option( 'lamplighter', array() );
-	return array(
-		'alternate' => sanitize_key( $options['alternate'] ?? '' ),
-		'system'    => (bool) ( $options['system'] ?? true ),
-	);
+	return lamplighter_sanitize_options( get_option( 'lamplighter', array() ) );
 }
 
 /**
