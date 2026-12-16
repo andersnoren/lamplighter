@@ -142,9 +142,16 @@ div.lamplighter-item {
 	flex-shrink: 0;
 }
 
-// The custom palette's value, muted, as core's secondary text.
+// The custom palette's value, as core shows a custom color's hex value
+// (components-color-palette__custom-color-value).
 .lamplighter-color__value {
 	flex-shrink: 0;
 	color: #757575;
-	font-size: 12px;
+	text-transform: uppercase;
+}
+
+// Core's arrow is a stroke in the text color.
+.lamplighter-color__swatches .lamplighter-color__arrow {
+	flex-shrink: 0;
+	color: #757575;
 }

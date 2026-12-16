@@ -5,7 +5,7 @@
  * Built from core's components as Styles → Colors lists the elements: rows
  * with a color indicator that open core's color picker.
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 // Experimental, as in edit.js: the rows core's Styles → Colors uses.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
@@ -16,13 +16,14 @@ import {
 	Dropdown,
 	DropdownMenu,
 	FlexItem,
+	Icon,
 	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 } from '@wordpress/components';
 /* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useId } from '@wordpress/element';
-import { moreVertical } from '@wordpress/icons';
+import { arrowLeft, arrowRight, moreVertical } from '@wordpress/icons';
 
 import guess from './guess';
 
@@ -228,6 +229,11 @@ function ColorRow( { name, color, was, onChange } ) {
 							className="lamplighter-color__swatches"
 						>
 							<ColorIndicator colorValue={ was } />
+							<Icon
+								icon={ isRTL() ? arrowLeft : arrowRight }
+								size={ 16 }
+								className="lamplighter-color__arrow"
+							/>
 							<ColorIndicator colorValue={ color } />
 						</HStack>
 						<FlexItem isBlock className="lamplighter-item__title">
