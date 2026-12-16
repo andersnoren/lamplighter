@@ -42,9 +42,16 @@ div.lamplighter-item {
 	display: block;
 }
 
-// The items use core's MenuItemsChoice class, which sets their height.
+// The items use core's MenuItemsChoice class, which sets their height and a
+// 12px inset; the group labels (Dark, Light) get the same inset, so they line
+// up with the stripes, as labels and items do in core's Options menu.
 .lamplighter-dropdown__content {
 	width: 300px;
 	padding: 8px;
+
+	.components-menu-group__label {
+		padding-left: 12px;
+		padding-right: 12px;
+	}
 }
 
