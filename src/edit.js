@@ -490,9 +490,15 @@ export default function Edit( { attributes, setAttributes } ) {
 							onClick: () => setDisplay( option.value ),
 						} ) ) }
 					/>
-					{ /* The icon set, beside Display; there's no icon to
-					choose with Text only. */ }
-					{ display !== 'text' && (
+				</ToolbarGroup>
+			</BlockControls>
+			{ /* The icon set, beside Display. Core puts everything in one
+			BlockControls group in a single toolbar group, so this goes in the
+			default slot (right after “block”), which keeps its own group and
+			so a line between them. There's no icon to choose with Text only. */ }
+			{ display !== 'text' && (
+				<BlockControls>
+					<ToolbarGroup>
 						<ToolbarDropdownMenu
 							icon={
 								iconSets.find( ( set ) => set.value === icon )
@@ -508,9 +514,9 @@ export default function Edit( { attributes, setAttributes } ) {
 									setAttributes( { icon: option.value } ),
 							} ) ) }
 						/>
-					) }
-				</ToolbarGroup>
-			</BlockControls>
+					</ToolbarGroup>
+				</BlockControls>
+			) }
 			{ /* A group of its own, so the toolbar draws a separator; left out
 			entirely otherwise, or the empty group leaves a double line. */ }
 			{ display === 'both' && (
