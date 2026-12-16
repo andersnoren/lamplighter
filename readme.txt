@@ -170,13 +170,6 @@ The new set shows up under Icon in the block’s settings. The same filter can c
 3. Pick which of your theme’s palettes to switch to, or create a custom palette.
 4. Show an icon, text or both, choose between two icons, and use your theme’s button style.
 
-== Credits ==
-
-* The banner uses “Lantaarnopsteker” (The Lamplighter), a woodcut by Dirck de Bray from between 1635 and 1694. The original is in the Rijksmuseum, object RP-P-OB-30.866, and is in the public domain (CC0).
-* The banner is set in Inter by Rasmus Andersson and Young Serif by Bastien Sozeau, both under the SIL Open Font License 1.1.
-* The contrast icon is the “styles” icon from WordPress’s `@wordpress/icons` package, licensed GPLv2 or later.
-* All other icons, including the plugin icon, the block icon and the sun and moon, were made for Lamplighter and are in the public domain.
-
 == Changelog ==
 
 = 1.0.0 =
