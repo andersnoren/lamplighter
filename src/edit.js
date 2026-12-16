@@ -49,8 +49,8 @@ import {
 import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
 
-// The icon sets in the sidebar's Icon control, as their light-colors icon, from Anders's
-// drawings (the lamp is still a placeholder).
+// The icon sets in the sidebar's Icon control, as their light-colors icon:
+// Anders's moon, and core's styles icon for contrast.
 const iconSunMoon = (
 	<svg
 		xmlns="http://www.w3.org/2000/svg"
@@ -62,21 +62,6 @@ const iconSunMoon = (
 		<path d="M6.76 1.76C6.44 2.8 6.42 3.9 6.68 4.96C6.95 6.01 7.49 6.97 8.26 7.74C9.03 8.51 9.99 9.05 11.04 9.32C12.1 9.58 13.2 9.56 14.24 9.24C13.94 10.23 13.39 11.13 12.64 11.85C11.89 12.56 10.96 13.07 9.96 13.32C8.95 13.57 7.9 13.56 6.9 13.28C5.9 13 4.99 12.47 4.26 11.74C3.53 11.01 3 10.1 2.72 9.1C2.44 8.1 2.43 7.05 2.68 6.04C2.93 5.04 3.44 4.11 4.16 3.36C4.87 2.61 5.77 2.06 6.76 1.76Z" />
 	</svg>
 );
-const iconLamp = (
-	<svg
-		xmlns="http://www.w3.org/2000/svg"
-		viewBox="0 0 24 24"
-		style={ { fill: 'none' } }
-		stroke="currentColor"
-		strokeWidth="1.5"
-		strokeLinecap="round"
-		strokeLinejoin="round"
-	>
-		<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
-	</svg>
-);
-
-// Icon and text, without a side: the position buttons show the side.
 
 /**
  * The alternate the front end will use when none is chosen: the theme's
@@ -408,11 +393,6 @@ export default function Edit( { attributes, setAttributes } ) {
 			value: 'sun-moon',
 			icon: iconSunMoon,
 			label: __( 'Sun and moon', 'lamplighter' ),
-		},
-		{
-			value: 'lamp',
-			icon: iconLamp,
-			label: __( 'Lamp', 'lamplighter' ),
 		},
 		{
 			value: 'contrast',
