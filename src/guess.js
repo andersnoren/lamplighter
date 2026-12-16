@@ -9,7 +9,9 @@
  *   Grays that read as text on the site (3:1 or more) keep their contrast
  *   against the new background, up to 7:1.
  * - Accents keep their hue, lose a little chroma (saturated colors vibrate on
- *   dark backgrounds) and get a lightness that reads on the new background.
+ *   dark backgrounds) and get a lightness that reads on the new background:
+ *   in a band that suits the direction, then moved further until they reach
+ *   4.5:1, since accents are often links.
  *
  * It's a starting point to adjust, not a finished palette.
  */
@@ -176,6 +178,18 @@ export default function guess( colors, background, text ) {
 		}
 		return next;
 	};
+	// An accent's new lightness: in the band, then toward the text until it
+	// reads as a link (4.5:1).
+	const accent = ( L, C, h ) => {
+		let next = Math.min( high, Math.max( low, L ) );
+		while (
+			contrast( fromOklch( [ next, C, h ] ), newBackground ) < 4.5 &&
+			( step > 0 ? next < target.text : next > target.text )
+		) {
+			next += step;
+		}
+		return next;
+	};
 
 	return Object.fromEntries(
 		Object.entries( colors ).map( ( [ slug, color ] ) => {
@@ -187,7 +201,7 @@ export default function guess( colors, background, text ) {
 			const next =
 				C < NEUTRAL
 					? [ gray( L, C, h, parsed.rgb ), C, h ]
-					: [ Math.min( high, Math.max( low, L ) ), C * CALMER, h ];
+					: [ accent( L, C * CALMER, h ), C * CALMER, h ];
 			return [ slug, toHex( next, parsed.alpha ) ];
 		} )
 	);
