@@ -72,7 +72,8 @@ function lamplighter_get_palettes() {
 
 /**
  * Returns a color as linear sRGB (0–1 each), following preset references
- * into the palette; hex only.
+ * into the palette. Reads hex, rgb(), hsl(), white and black; alpha is
+ * ignored.
  *
  * @param string $value   Color.
  * @param array  $palette Colors by slug.
@@ -83,16 +84,34 @@ function lamplighter_rgb( $value, $palette ) {
 	while ( $i++ < 3 && is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ) {
 		$value = $palette[ $m[1] ] ?? null;
 	}
-	if ( ! is_string( $value ) || ! preg_match( '/^#([0-9a-f]{3,8})$/i', trim( $value ), $m ) ) {
+	if ( ! is_string( $value ) ) {
 		return null;
 	}
-	$hex = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
-	$rgb = array();
-	foreach ( array( 0, 2, 4 ) as $i ) {
-		$c     = hexdec( substr( $hex, $i, 2 ) ) / 255;
-		$rgb[] = $c <= 0.04045 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 );
+	$value = strtolower( trim( $value ) );
+	$value = array(
+		'white' => '#fff',
+		'black' => '#000',
+	)[ $value ] ?? $value;
+	if ( preg_match( '/^#([0-9a-f]{3,8})$/', $value, $m ) ) {
+		$hex  = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
+		$srgb = array_map( fn( $i ) => hexdec( substr( $hex, $i, 2 ) ) / 255, array( 0, 2, 4 ) );
+	} elseif ( preg_match( '/^(rgb|hsl)a?\(\s*([\d.]+)(%|deg)?[\s,]+([\d.]+)(%?)[\s,]+([\d.]+)(%?)/', $value, $m ) ) {
+		if ( 'rgb' === $m[1] ) {
+			$srgb = array_map( fn( $n, $p ) => min( 1, $n / ( $p ? 100 : 255 ) ), array( $m[2], $m[4], $m[6] ), array( $m[3], $m[5], $m[7] ) );
+		} else {
+			$s    = min( 1, $m[4] / 100 ) * min( $m[6] / 100, 1 - $m[6] / 100 );
+			$srgb = array_map(
+				function ( $n ) use ( $m, $s ) {
+					$k = fmod( $n + $m[2] / 30, 12 );
+					return $m[6] / 100 - $s * max( -1, min( $k - 3, 9 - $k, 1 ) );
+				},
+				array( 0, 8, 4 )
+			);
+		}
+	} else {
+		return null;
 	}
-	return $rgb;
+	return array_map( fn( $c ) => $c <= 0.04045 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 ), $srgb );
 }
 
 /**
@@ -202,7 +221,10 @@ function lamplighter_distance( $a, $b ) {
 /**
  * Returns the site's current colors and the alternate, the darker named
  * “dark”; with none chosen, the alternate is the palette with the lowest
- * score.
+ * score. If one background can't be read, the other one decides: the
+ * alternate is dark when its background is darker than mid-gray, or when
+ * the site's is lighter. With neither, or no site background and no chosen
+ * palette, there's no toggle.
  *
  * @return array|null
  */
@@ -211,7 +233,7 @@ function lamplighter_get_config() {
 	$default   = lamplighter_get_state( 'current' );
 	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
 	$best      = INF;
-	foreach ( $alternate || ! $default ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
+	foreach ( $alternate || null === ( $default['luminance'] ?? null ) ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
 		$state = lamplighter_get_state( $id );
 		$score = null === $state['luminance'] ? INF : lamplighter_score( $id, $state, $default );
 		if ( $score < $best ) {
@@ -219,10 +241,12 @@ function lamplighter_get_config() {
 			$best      = $score;
 		}
 	}
-	if ( ! $default || ! $alternate ) {
+	$site  = $default['luminance'] ?? null;
+	$other = $alternate['luminance'] ?? null;
+	if ( ! $default || ! $alternate || ( null === $site && null === $other ) ) {
 		return null;
 	}
-	$dark                = $alternate['luminance'] < $default['luminance'];
+	$dark                = null === $site ? $other < 0.5 : ( null === $other ? $site >= 0.5 : $other < $site );
 	$default['scheme']   = $dark ? 'light' : 'dark';
 	$alternate['scheme'] = $dark ? 'dark' : 'light';
 	return array(
@@ -322,7 +346,7 @@ function lamplighter_editor_settings( $settings ) {
 			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
 			'luminance' => $state['luminance'],
 			// The automatic pick in the editor is the lowest score.
-			'score'     => 'current' === $id || null === $state['luminance'] || ! $current ? null : lamplighter_score( $id, $state, $current ),
+			'score'     => 'current' === $id || null === $state['luminance'] || null === ( $current['luminance'] ?? null ) ? null : lamplighter_score( $id, $state, $current ),
 			// For the preview in the editor.
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 		);

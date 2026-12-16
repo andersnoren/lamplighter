@@ -87,6 +87,24 @@ function getAutomatic( palettes ) {
 }
 
 /**
+ * Whether the palette switched to is the dark one, as the PHP decides it: by
+ * comparing the two backgrounds, or, if one can't be read, by the other one
+ * against mid-gray.
+ *
+ * @param {Object|undefined} alternate The palette switched to.
+ * @param {Object|undefined} current   The site's current colors.
+ * @return {boolean} Whether it's the dark one.
+ */
+function isDarkAlternate( alternate, current ) {
+	const site = current?.luminance ?? null;
+	const other = alternate?.luminance ?? null;
+	if ( site === null ) {
+		return other !== null && other < 0.5;
+	}
+	return other === null ? site >= 0.5 : other < site;
+}
+
+/**
  * A palette's first four colors as stripes, as core previews color
  * variations in Styles → Browse styles. The white base keeps semitransparent
  * colors from showing the sidebar through them.
@@ -118,9 +136,9 @@ function PaletteItem( { palette, title, end, ...props } ) {
 	return (
 		<Item { ...props } className="lamplighter-item">
 			<HStack justify="flex-start">
-				<Swatches colors={ palette.colors } />
+				{ palette && <Swatches colors={ palette.colors } /> }
 				<FlexItem isBlock className="lamplighter-item__title">
-					{ title ?? palette.title }
+					{ title ?? palette?.title }
 				</FlexItem>
 				{ end }
 			</HStack>
@@ -170,6 +188,11 @@ function PaletteDropdown( { options, value, current, onChange } ) {
 				<ItemGroup isBordered isSeparated>
 					<PaletteItem
 						palette={ value }
+						title={
+							value
+								? undefined
+								: __( 'Choose a palette', 'lamplighter' )
+						}
 						onClick={ onToggle }
 						aria-expanded={ isOpen }
 						aria-haspopup="menu"
@@ -192,9 +215,9 @@ function PaletteDropdown( { options, value, current, onChange } ) {
 									key={ palette.id }
 									role="menuitemradio"
 									className="components-menu-items-choice"
-									isSelected={ palette.id === value.id }
+									isSelected={ palette.id === value?.id }
 									icon={
-										palette.id === value.id ? check : null
+										palette.id === value?.id ? check : null
 									}
 									onClick={ () => {
 										onChange( palette.id );
@@ -317,7 +340,7 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	const isDark =
 		!! alternateItem &&
-		alternateItem.luminance > current.luminance !== preview;
+		! isDarkAlternate( alternateItem, current ) !== preview;
 	const canvasRef = useCallback( ( node ) => {
 		if ( node ) {
 			setCanvas( node.ownerDocument );
@@ -388,7 +411,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	// text it says what clicking does: “Dark mode” on the light colors (the
 	// second text, for Text only, “Light mode”), the other way round for dark
 	// sites.
-	const toDark = alternateItem.luminance < current.luminance;
+	const toDark = ! alternateItem || isDarkAlternate( alternateItem, current );
 	const dark = __( 'Dark mode', 'lamplighter' );
 	const light = __( 'Light mode', 'lamplighter' );
 	const setDisplay = ( value ) => {
@@ -554,6 +577,14 @@ export default function Edit( { attributes, setAttributes } ) {
 											palette={ alternateItem }
 										/>
 									</ItemGroup>
+								) }
+								{ ! alternateItem && (
+									<p className="components-base-control__help">
+										{ __(
+											'Your site’s background color couldn’t be read, so choose a palette. Until then, the toggle isn’t shown.',
+											'lamplighter'
+										) }
+									</p>
 								) }
 							</fieldset>
 
