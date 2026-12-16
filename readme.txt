@@ -111,6 +111,14 @@ The `<html>` element gets `data-lamplighter="light"` or `data-lamplighter="dark"
 
 Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.set( 'dark' )` switches and remembers the choice, and `window.lamplighter.toggle()` switches to the other one. A `lamplighter` event is fired on `document` with the new value as `event.detail` whenever it changes.
 
+== Screenshots ==
+
+1. Lamplighter adds a toggle that switches your site to your theme’s own dark palette.
+2. The same page with the theme’s Evening palette.
+3. Pick which of your theme’s palettes to switch to, or let Lamplighter choose.
+4. Show an icon, text or both, and choose between two icons.
+5. The toggle in its different styles.
+
 == Privacy ==
 
 Lamplighter keeps a visitor’s choice of light or dark in their browser’s local storage, and only when it differs from their system setting. It sets no cookies, sends nothing anywhere and stores nothing about visitors on your site.
