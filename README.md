@@ -129,7 +129,7 @@ With caches that have no hook, such as Cloudflare’s Automatic Platform Optimiz
 
 No cookies are set, and nothing is sent anywhere.
 
-Visitors with JavaScript turned off still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript.
+Visitors with JavaScript turned off still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript, so it isn’t shown to them.
 
 ## Requirements
 

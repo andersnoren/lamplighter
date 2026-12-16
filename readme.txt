@@ -95,7 +95,7 @@ Its setting is removed. Visitors’ choices stay in their browsers, where they d
 
 = What if a visitor has JavaScript turned off? =
 
-They still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript.
+They still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript, so it isn’t shown to them.
 
 = Can my theme style the toggle? =
 
