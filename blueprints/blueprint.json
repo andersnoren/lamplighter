@@ -2,7 +2,7 @@
 	"$schema": "https://playground.wordpress.net/blueprint-schema.json",
 	"meta": {
 		"title": "Lamplighter",
-		"description": "Ipsum with the Dark Mode Toggle in its header, a front page from Ipsum’s patterns, a blog and an About page, logged in.",
+		"description": "Ipsum with the Dark Mode Toggle in its header, a front page about Lamplighter, a blog with three posts and an About page, logged in.",
 		"author": "andersnoren"
 	},
 	"landingPage": "/",
