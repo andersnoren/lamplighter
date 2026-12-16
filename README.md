@@ -6,7 +6,7 @@
 
 ![Lamplighter: a dark mode toggle for block themes](.wordpress-org/banner-1544x500.png)
 
-A dark mode toggle that switches your block theme between its own color palettes.
+Lets visitors switch between your block theme’s own light and dark color palettes.
 
 Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
 
