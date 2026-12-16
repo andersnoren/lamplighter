@@ -435,3 +435,22 @@ function lamplighter_clear_caches() {
 		do_action( $action ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
 	}
 }
+
+/**
+ * Tells administrators on the Plugins screen when the active theme can't be
+ * switched: a classic theme, or a block theme with fewer than two palettes.
+ */
+function lamplighter_theme_notice() {
+	$screen = get_current_screen();
+	if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'switch_themes' ) || ( wp_is_block_theme() && count( lamplighter_get_palettes() ) > 1 ) ) {
+		return;
+	}
+	wp_admin_notice(
+		sprintf(
+			/* translators: %s: The active theme's name. */
+			esc_html__( 'Lamplighter needs a block theme with at least two color palettes, such as a light one and a dark one. Your active theme, %s, doesn’t have them, so the Dark Mode Toggle won’t show on your site.', 'lamplighter' ),
+			esc_html( wp_get_theme()->get( 'Name' ) )
+		),
+		array( 'type' => 'warning' )
+	);
+}

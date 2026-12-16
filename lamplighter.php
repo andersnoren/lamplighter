@@ -23,5 +23,6 @@ add_action( 'init', 'lamplighter_register_setting' );
 add_action( 'add_option_lamplighter', 'lamplighter_clear_caches' );
 add_action( 'update_option_lamplighter', 'lamplighter_clear_caches' );
 add_filter( 'block_editor_settings_all', 'lamplighter_editor_settings' );
+add_action( 'admin_notices', 'lamplighter_theme_notice' );
 
 add_filter( 'block_core_navigation_listable_blocks', fn( $blocks ) => array_merge( $blocks, array( 'lamplighter/dark-mode-toggle' ) ) );
