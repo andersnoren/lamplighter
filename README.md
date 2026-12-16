@@ -11,13 +11,9 @@ Lets visitors switch between your block theme’s own light and dark color palet
 
 Dark mode that looks like your theme, because it is your theme.
 
-Most dark mode plugins make a dark version of your site by inverting it with filters or by painting it in colors of their own. Lamplighter switches to a dark palette your block theme already comes with, such as one of its style variations, so dark mode looks the way the theme’s designer meant it to: the theme’s own colors, just after dark.
+Most dark mode plugins make a dark version of your site by inverting it with filters or by painting it in colors of their own. Lamplighter switches to a dark palette your block theme already comes with, such as one of its style variations, so dark mode looks the way the theme’s designer meant it to: the theme’s own colors, just after dark. Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along.
 
-Add the Dark Mode Toggle block to your header and you’re done. No CSS to write and nothing to set up.
-
-Works with any block theme. If yours has no dark palette, or none you like, make your own in the block’s settings.
-
-Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
+Add the Dark Mode Toggle block to your header and you’re done, with no CSS to write and nothing to set up. It works with any block theme, and if yours has no dark palette, or none you like, you can make your own in the block’s settings.
 
 The lamplighters lit the street lamps at dusk and put them out again at dawn. This plugin does the same for your site’s colors.
 
