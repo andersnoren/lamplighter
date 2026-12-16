@@ -1,7 +1,9 @@
 # Left out of release ZIPs (git archive). The source in src/ and
-# assets/head.js stays in, so the built files can be read and rebuilt.
+# assets/head.js stays in, so the built files can be read and rebuilt;
+# src/render.php is left out, since build/render.php is an exact copy.
 /.gitattributes export-ignore
 /.gitignore export-ignore
 /blueprints export-ignore
 /.wordpress-org export-ignore
 /README.md export-ignore
+/src/render.php export-ignore
