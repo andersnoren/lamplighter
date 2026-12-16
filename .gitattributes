@@ -5,3 +5,4 @@
 /blueprints export-ignore
 /.wordpress-org export-ignore
 /README.md export-ignore
+/package-lock.json export-ignore
