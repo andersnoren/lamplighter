@@ -488,6 +488,10 @@ function lamplighter_editor_settings( $settings ) {
 		'background' => $use( wp_get_global_styles( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
 		'text'       => $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) ),
 		'accent'     => $use( wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) ), array( 'accent', 'accent-1', 'primary' ) ),
+		// For the contrast check: what headings and buttons use, where set.
+		'heading'    => $use( wp_get_global_styles( array( 'elements', 'heading', 'color', 'text' ) ), array() ),
+		'buttonText' => $use( wp_get_global_styles( array( 'elements', 'button', 'color', 'text' ) ), array() ),
+		'buttonBack' => $use( wp_get_global_styles( array( 'elements', 'button', 'color', 'background' ) ), array() ),
 		'fixed'      => lamplighter_fixed_colors(),
 	);
 	// For users who can't read the site settings through the REST API.

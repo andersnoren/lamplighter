@@ -732,12 +732,10 @@ export default function Edit( { attributes, setAttributes } ) {
 									info={ info }
 									own={ own }
 									start={ startingPoint(
-										own?.from === undefined
-											? automatic
-											: choices.find(
-													( palette ) =>
-														palette.id === own.from
-												),
+										choices.find(
+											( palette ) =>
+												palette.id === own?.from
+										),
 										info
 									) }
 									palette={ ownItem }

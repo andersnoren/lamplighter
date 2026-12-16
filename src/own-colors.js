@@ -6,12 +6,12 @@
  * with a color indicator that open core's color picker.
  */
 import { __, sprintf } from '@wordpress/i18n';
-import { ContrastChecker } from '@wordpress/block-editor';
 // Experimental, as in edit.js: the rows core's Styles → Colors uses.
 /* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
 	BaseControl,
 	ColorIndicator,
+	Notice,
 	ColorPicker,
 	Dropdown,
 	DropdownMenu,
@@ -29,25 +29,74 @@ import guess from './guess';
 const POPOVER = { placement: 'left-start', offset: 36, shift: true };
 
 /**
+ * A hex color as red, green, blue (0–255) and alpha (0–1), or null for
+ * anything else.
+ *
+ * @param {string} color Color.
+ * @return {number[]|null} Channels.
+ */
+function channels( color ) {
+	const hex = /^#([0-9a-f]{3,8})$/i.exec( color ?? '' )?.[ 1 ];
+	if ( ! hex || hex.length === 5 || hex.length === 7 ) {
+		return null;
+	}
+	const full = hex.length < 6 ? hex.replace( /./g, '$&$&' ) : hex;
+	const [ r, g, b, a = 255 ] = full
+		.match( /../g )
+		.map( ( pair ) => parseInt( pair, 16 ) );
+	return [ r, g, b, a / 255 ];
+}
+
+/**
+ * Relative luminance (0–1) of red, green and blue (0–255).
+ *
+ * @param {number[]} rgb Channels.
+ * @return {number} Luminance.
+ */
+function relative( rgb ) {
+	const [ r, g, b ] = rgb.slice( 0, 3 ).map( ( value ) => {
+		const c = value / 255;
+		return c <= 0.04045
+			? c / 12.92
+			: Math.pow( ( c + 0.055 ) / 1.055, 2.4 );
+	} );
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
  * A hex color's relative luminance (0–1), or null for anything else.
  *
  * @param {string} color Color.
  * @return {number|null} Luminance.
  */
 export function luminance( color ) {
-	const hex = /^#([0-9a-f]{3,8})$/i.exec( color ?? '' )?.[ 1 ];
-	if ( ! hex ) {
+	const rgb = channels( color );
+	return rgb ? relative( rgb ) : null;
+}
+
+/**
+ * The contrast ratio of a color on a background, with a translucent color
+ * blended onto the background first, or null if either can't be read.
+ *
+ * @param {string} color      Color.
+ * @param {string} background Background.
+ * @return {number|null} Ratio, 1–21.
+ */
+export function contrast( color, background ) {
+	const front = channels( color );
+	const back = channels( background );
+	if ( ! front || ! back ) {
 		return null;
 	}
-	const full =
-		hex.length < 6 ? hex.slice( 0, 3 ).replace( /./g, '$&$&' ) : hex;
-	const [ r, g, b ] = [ 0, 2, 4 ].map( ( i ) => {
-		const c = parseInt( full.slice( i, i + 2 ), 16 ) / 255;
-		return c <= 0.04045
-			? c / 12.92
-			: Math.pow( ( c + 0.055 ) / 1.055, 2.4 );
-	} );
-	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	const mixed = front
+		.slice( 0, 3 )
+		.map(
+			( value, i ) => value * front[ 3 ] + back[ i ] * ( 1 - front[ 3 ] )
+		);
+	const [ light, dark ] = [ relative( mixed ), relative( back ) ].sort(
+		( a, b ) => b - a
+	);
+	return ( light + 0.05 ) / ( dark + 0.05 );
 }
 
 /**
@@ -103,6 +152,9 @@ export function ownPalette( own, info ) {
 		background,
 		text: value( 'text' ),
 		accent: value( 'accent' ),
+		heading: value( 'heading' ),
+		buttonText: value( 'buttonText' ),
+		buttonBack: value( 'buttonBack' ),
 	};
 }
 
@@ -231,8 +283,8 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 }
 
 /**
- * The color settings, one group per origin as under Styles, and core's
- * contrast warning.
+ * The color settings, one group per origin as under Styles, and a warning
+ * for what the theme's styles would make hard to read.
  *
  * @param {Object}                   props
  * @param {Object}                   props.info     The site's palette and color roles.
@@ -250,6 +302,40 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			list: info.custom,
 		},
 	].filter( ( group ) => group.list.length );
+	// What the theme's styles put on what, with the WCAG AA minimum for each
+	// (3:1 for headings, as large text).
+	const hard = [
+		{
+			name: __( 'Text', 'lamplighter' ),
+			color: palette.text,
+			on: palette.background,
+			min: 4.5,
+		},
+		{
+			name: __( 'Links', 'lamplighter' ),
+			color: palette.accent,
+			on: palette.background,
+			min: 4.5,
+		},
+		{
+			name: __( 'Headings', 'lamplighter' ),
+			color: palette.heading,
+			on: palette.background,
+			min: 3,
+		},
+		{
+			name: __( 'Buttons', 'lamplighter' ),
+			color: palette.buttonText,
+			on: palette.buttonBack,
+			min: 4.5,
+		},
+	]
+		.map( ( item ) => ( {
+			...item,
+			ratio:
+				item.color && item.on ? contrast( item.color, item.on ) : null,
+		} ) )
+		.filter( ( item ) => item.ratio !== null && item.ratio < item.min );
 	const same = ( a, b ) =>
 		( a ?? '' ).toLowerCase() === ( b ?? '' ).toLowerCase();
 	return (
@@ -285,11 +371,32 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 					} }
 				/>
 			) ) }
-			<ContrastChecker
-				backgroundColor={ palette.background }
-				textColor={ palette.text }
-				linkColor={ palette.accent }
-			/>
+			{ !! hard.length && (
+				<Notice
+					status="warning"
+					isDismissible={ false }
+					className="lamplighter-contrast"
+				>
+					<p>
+						{ __(
+							'These may be hard to read with the custom palette:',
+							'lamplighter'
+						) }
+					</p>
+					<ul>
+						{ hard.map( ( item ) => (
+							<li key={ item.name }>
+								{ sprintf(
+									/* translators: 1: What's hard to read, such as Links. 2: Its contrast ratio, such as 2.1. */
+									__( '%1$s (%2$s:1)', 'lamplighter' ),
+									item.name,
+									item.ratio.toFixed( 1 )
+								) }
+							</li>
+						) ) }
+					</ul>
+				</Notice>
+			) }
 		</>
 	);
 }
