@@ -84,7 +84,7 @@ function lamplighter_get_palettes() {
 		ARRAY_FILTER_USE_BOTH
 	);
 
-	$own = lamplighter_get_own_palette();
+	$own = lamplighter_get_own_palette( $palettes );
 	if ( $own ) {
 		$palettes['own'] = array(
 			'title' => __( 'Custom palette', 'lamplighter' ),
@@ -100,9 +100,15 @@ function lamplighter_get_palettes() {
  * in. Colors with no saved value keep the one they have now, and colors set to
  * fixed values under Styles (not palette colors) aren't switched.
  *
+ * A custom palette made from one of the theme's palettes keeps that palette's
+ * styles (what its links, buttons and headings use), with its own colors put
+ * in, so it works as the palette it was copied from did. If that palette is
+ * gone, it's colors only.
+ *
+ * @param array $palettes The theme's palettes, to find the one it was made from.
  * @return array|null
  */
-function lamplighter_get_own_palette() {
+function lamplighter_get_own_palette( $palettes = array() ) {
 	$own = lamplighter_get_options()['own'][ get_stylesheet() ] ?? null;
 	if ( ! $own ) {
 		return null;
@@ -118,11 +124,44 @@ function lamplighter_get_own_palette() {
 	if ( ! $palette ) {
 		return null;
 	}
-	$data = array(
-		'version'  => 3,
-		'settings' => array( 'color' => array( 'palette' => $palette ) ),
-	);
+	$data                                 = $palettes[ $own['from'] ?? '' ]['data'] ?? array( 'version' => 3 );
+	$data['settings']['color']['palette'] = $palette;
 	return $data;
+}
+
+/**
+ * Which colors the background, text, links, headings and buttons use: a
+ * palette slug, or the raw value when it's a fixed color. A palette's own
+ * styles come first, then the site's, as on the page.
+ *
+ * @param array $styles A palette's styles, as theme.json data.
+ * @return array
+ */
+function lamplighter_color_roles( $styles = array() ) {
+	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	$slugs = array_column( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ), 'slug' );
+	$get   = fn( $path ) => _wp_array_get( $styles, $path ) ?? wp_get_global_styles( $path );
+	$use   = function ( $value, $fallbacks = array() ) use ( $slugs ) {
+		$slug = is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
+		return array(
+			'slug' => $slug ?? ( array_values( array_intersect( $fallbacks, $slugs ) )[0] ?? null ),
+			'raw'  => ! $slug && is_string( $value ) && lamplighter_rgb( $value, array() ) ? $value : null,
+		);
+	};
+	$text  = $use( $get( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) );
+	$link  = $get( array( 'elements', 'link', 'color', 'text' ) );
+	// A gradient set for buttons by the palette replaces the background color.
+	$back = _wp_array_get( $styles, array( 'elements', 'button', 'color', 'gradient' ) ) && ! _wp_array_get( $styles, array( 'elements', 'button', 'color', 'background' ) ) ? null : $get( array( 'elements', 'button', 'color', 'background' ) );
+	return array(
+		'background' => $use( $get( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
+		'text'       => $text,
+		// Links: the text color when they inherit it, nothing when unset.
+		'accent'     => is_string( $link ) && preg_match( '/^\s*(?:inherit|currentcolor)\s*$/i', $link ) ? $text : $use( $link ),
+		// For the contrast check: what headings and buttons use, where set.
+		'heading'    => $use( $get( array( 'elements', 'heading', 'color', 'text' ) ) ),
+		'buttonText' => $use( $get( array( 'elements', 'button', 'color', 'text' ) ) ),
+		'buttonBack' => $use( $back ),
+	);
 }
 
 /**
@@ -466,39 +505,21 @@ function lamplighter_editor_settings( $settings ) {
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
 			// All its colors by slug, to start a custom palette from.
 			'palette'   => $state['colors'] ?? array(),
+			// What its styles use, for a custom palette copied from it.
+			'roles'     => 'current' === $id ? null : lamplighter_color_roles( $palette['data']['styles'] ?? array() ),
 		);
 	}
-	// For the custom palette: the site's palette by origin, and which colors the
-	// background, text and links use (or their raw values).
+	// For the custom palette: the site's palette by origin, which colors the
+	// background, text, links, headings and buttons use, and which are fixed.
 	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
-	$slugs = array_column( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ), 'slug' );
-	$use   = function ( $value, $fallbacks ) use ( $slugs ) {
-		$slug = is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
-		return array(
-			'slug' => $slug ?? ( array_values( array_intersect( $fallbacks, $slugs ) )[0] ?? null ),
-			'raw'  => ! $slug && is_string( $value ) && lamplighter_rgb( $value, array() ) ? $value : null,
-		);
-	};
-
-	$text = $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) );
-	$link = wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) );
-	$link = is_string( $link ) && preg_match( '/^\s*(?:inherit|currentcolor)\s*$/i', $link ) ? $text : $use( $link, array() );
 
 	$settings['lamplighterColors'] = array(
 		'stylesheet' => get_stylesheet(),
 		'blockTheme' => wp_is_block_theme(),
 		'theme'      => array_values( (array) ( $lists['theme'] ?? array() ) ),
 		'custom'     => array_values( (array) ( $lists['custom'] ?? array() ) ),
-		'background' => $use( wp_get_global_styles( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
-		'text'       => $text,
-		// Links: the text color when they inherit it, nothing when unset.
-		'accent'     => $link,
-		// For the contrast check: what headings and buttons use, where set.
-		'heading'    => $use( wp_get_global_styles( array( 'elements', 'heading', 'color', 'text' ) ), array() ),
-		'buttonText' => $use( wp_get_global_styles( array( 'elements', 'button', 'color', 'text' ) ), array() ),
-		'buttonBack' => $use( wp_get_global_styles( array( 'elements', 'button', 'color', 'background' ) ), array() ),
 		'fixed'      => lamplighter_fixed_colors(),
-	);
+	) + lamplighter_color_roles();
 	// For users who can't read the site settings through the REST API.
 	$settings['lamplighterOptions'] = lamplighter_get_options();
 	// The icon sets, as the CSS the front end uses.

@@ -386,9 +386,18 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 	);
 	const automatic = current && getAutomatic( choices );
 	const own = info && options.own?.[ info.stylesheet ];
+	// A custom palette copied from one of the theme's palettes uses that
+	// palette's styles, so what its links and buttons use comes from there.
+	const ownRoles = all.find(
+		( palette ) => own?.from && palette.id === own.from
+	)?.roles;
+	const ownInfo = useMemo(
+		() => info && { ...info, ...ownRoles },
+		[ info, ownRoles ]
+	);
 	const ownItem = useMemo(
-		() => info && ownPalette( own, info ),
-		[ own, info ]
+		() => ownInfo && ownPalette( own, ownInfo ),
+		[ own, ownInfo ]
 	);
 	const themeItem = choices.find(
 		( palette ) => palette.id === alternatePalette
@@ -741,7 +750,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 							</fieldset>
 							{ alternateItem?.id === 'own' && (
 								<OwnColors
-									info={ info }
+									info={ ownInfo }
 									own={ own }
 									start={ startingPoint(
 										choices.find(
