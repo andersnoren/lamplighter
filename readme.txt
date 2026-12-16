@@ -116,7 +116,7 @@ Yes. `window.lamplighter.get()` returns `light` or `dark`, `window.lamplighter.s
 1. Lamplighter adds a toggle that switches your site to your theme’s own dark palette.
 2. The same page with the theme’s Evening palette.
 3. Pick which of your theme’s palettes to switch to, or let Lamplighter choose.
-4. Show an icon, text or both, and choose between two icons.
+4. Show an icon, text or both, choose between two icons, and use your theme’s button style.
 5. The toggle in its different styles.
 
 == Privacy ==
