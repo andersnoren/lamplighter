@@ -54,6 +54,35 @@ const displayIcon = (
 		<path d="M15 18H9V6h6v12Z" />
 	</svg>
 );
+// The icon sets in the Display menu, as their light-colors icon. Placeholders
+// until Anders's drawings, like the ones in style.scss.
+const iconSunMoon = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z" />
+	</svg>
+);
+const iconLamp = (
+	<svg
+		xmlns="http://www.w3.org/2000/svg"
+		viewBox="0 0 24 24"
+		style={ { fill: 'none' } }
+		stroke="currentColor"
+		strokeWidth="1.5"
+		strokeLinecap="round"
+		strokeLinejoin="round"
+	>
+		<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" />
+	</svg>
+);
+const iconContrast = (
+	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+		<path
+			fillRule="evenodd"
+			d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 1.5a6.5 6.5 0 0 1 0 13z"
+		/>
+	</svg>
+);
+
 // Icon and text, without a side: the position buttons show the side.
 const displayBoth = (
 	<svg
@@ -225,7 +254,8 @@ function toCSS( value ) {
 }
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { alternateLabel, display, label, labelPosition, style } = attributes;
+	const { alternateLabel, display, icon, label, labelPosition, style } =
+		attributes;
 	const [ preview, setPreview ] = useState( false );
 	const [ canvas, setCanvas ] = useState();
 
@@ -423,6 +453,24 @@ export default function Edit( { attributes, setAttributes } ) {
 		},
 	];
 
+	const iconSets = [
+		{
+			value: 'sun-moon',
+			icon: iconSunMoon,
+			title: __( 'Sun and moon', 'lamplighter' ),
+		},
+		{
+			value: 'lamp',
+			icon: iconLamp,
+			title: __( 'Lamp', 'lamplighter' ),
+		},
+		{
+			value: 'contrast',
+			icon: iconContrast,
+			title: __( 'Contrast', 'lamplighter' ),
+		},
+	];
+
 	return (
 		<>
 			{ /* The text label's position is a block setting, as in the Search
@@ -435,13 +483,30 @@ export default function Edit( { attributes, setAttributes } ) {
 							displays.find( ( d ) => d.value === display )?.icon
 						}
 						label={ __( 'Display', 'lamplighter' ) }
-						controls={ displays.map( ( option ) => ( {
-							title: option.title,
-							icon: option.icon,
-							role: 'menuitemradio',
-							isActive: display === option.value,
-							onClick: () => setDisplay( option.value ),
-						} ) ) }
+						controls={ [
+							displays.map( ( option ) => ( {
+								title: option.title,
+								icon: option.icon,
+								role: 'menuitemradio',
+								isActive: display === option.value,
+								onClick: () => setDisplay( option.value ),
+							} ) ),
+							// The icon set, in a group of its own below.
+							...( display === 'text'
+								? []
+								: [
+										iconSets.map( ( option ) => ( {
+											title: option.title,
+											icon: option.icon,
+											role: 'menuitemradio',
+											isActive: icon === option.value,
+											onClick: () =>
+												setAttributes( {
+													icon: option.value,
+												} ),
+										} ) ),
+									] ),
+						] }
 					/>
 				</ToolbarGroup>
 			</BlockControls>
@@ -592,7 +657,10 @@ export default function Edit( { attributes, setAttributes } ) {
 						labelText }
 					{ display !== 'text' && (
 						<span
-							className="wp-block-lamplighter-dark-mode-toggle__icon"
+							className={
+								'wp-block-lamplighter-dark-mode-toggle__icon' +
+								( icon === 'sun-moon' ? '' : ' is-' + icon )
+							}
 							aria-hidden="true"
 						/>
 					) }

@@ -33,6 +33,15 @@
       ],
       "default": "icon"
     },
+    "icon": {
+      "type": "string",
+      "enum": [
+        "sun-moon",
+        "lamp",
+        "contrast"
+      ],
+      "default": "sun-moon"
+    },
     "labelPosition": {
       "type": "string",
       "enum": [

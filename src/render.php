@@ -15,7 +15,7 @@ if ( $lamplighter_default ) {
 	$lamplighter_label   = 'icon' === $lamplighter_display ? '' : trim( $attributes['label'] );
 	// Text only drops the icon, unless there's no text to show.
 	$lamplighter_position = 'both' === $lamplighter_display ? $attributes['labelPosition'] : 'after';
-	$lamplighter_icon     = 'text' === $lamplighter_display && $lamplighter_label ? '' : '<span class="wp-block-lamplighter-dark-mode-toggle__icon" aria-hidden="true"></span>';
+	$lamplighter_icon     = 'text' === $lamplighter_display && $lamplighter_label ? '' : '<span class="wp-block-lamplighter-dark-mode-toggle__icon' . ( 'sun-moon' === $attributes['icon'] ? '' : ' is-' . sanitize_html_class( $attributes['icon'] ) ) . '" aria-hidden="true"></span>';
 	$lamplighter_other    = $lamplighter_label ? trim( $attributes['alternateLabel'] ) : '';
 	$lamplighter_text     = $lamplighter_label ? '<span class="wp-block-lamplighter-dark-mode-toggle__label">' . esc_html( $lamplighter_label ) . '</span>' : '';
 	// A second text for the palette switched to: CSS shows the one that
