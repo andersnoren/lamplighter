@@ -42,13 +42,9 @@ div.lamplighter-item {
 	display: block;
 }
 
+// The items use core's MenuItemsChoice class, which sets their height.
 .lamplighter-dropdown__content {
 	width: 300px;
 	padding: 8px;
-
-	.components-menu-item__button {
-		height: auto;
-		min-height: 40px;
-	}
 }
 

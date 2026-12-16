@@ -189,6 +189,7 @@ function PaletteDropdown( { options, value, current, onChange } ) {
 								<MenuItem
 									key={ palette.id }
 									role="menuitemradio"
+									className="components-menu-items-choice"
 									isSelected={ palette.id === value.id }
 									icon={
 										palette.id === value.id ? check : null
