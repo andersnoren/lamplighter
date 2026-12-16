@@ -1,0 +1,187 @@
+# Lamplighter – Dark Mode Toggle for Block Themes
+
+[![License: GPL v2 or later](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/gpl-2.0.html)
+[![WordPress 6.6+](https://img.shields.io/badge/WordPress-6.6%2B-3858e9?logo=wordpress&logoColor=white)](https://wordpress.org/download/)
+[![PHP 7.4+](https://img.shields.io/badge/PHP-7.4%2B-777bb4?logo=php&logoColor=white)](https://www.php.net/)
+
+![Lamplighter: a dark mode toggle for block themes](.wordpress-org/banner@2x.png)
+
+A dark mode toggle that switches your block theme between its own color palettes.
+
+Lamplighter adds a Dark Mode Toggle block that uses your theme’s own colors. Instead of inverting your site with filters or replacing your colors with its own, it switches between two of the color palettes your block theme already comes with, such as its default colors and a dark style variation. There’s no CSS to write and nothing to set up: add the block to your header, and visitors can switch.
+
+Only the colors change. Your fonts, spacing and layout stay as they are, and every block, pattern and template follows along, because the colors come from your theme the same way they would if you picked the palette in the Site Editor.
+
+The lamplighters lit the street lamps at dusk and put them out again at dawn. This plugin does the same for your site’s colors.
+
+<p>
+	<img src=".wordpress-org/screenshot-1.png" width="49%" alt="A site using the Ipsum theme in its default light colors, with the toggle in the header">
+	<img src=".wordpress-org/screenshot-2.png" width="49%" alt="The same site in Ipsum’s dark Evening palette">
+</p>
+
+## How it works
+
+- **Your theme’s palettes.** Pick the palette to switch to in the block’s settings. Until you do, Lamplighter picks one for you: the palette that looks most like your site with the lights turned down.
+- **Follows the visitor’s system setting.** Visitors whose device is set to dark mode get the dark palette until they use the toggle. You can turn this off.
+- **Remembers the choice.** A visitor’s choice is kept in their browser, so it follows them across pages and visits.
+- **No flash of the wrong colors.** The right palette is set before the page is drawn, and switching happens without a reload.
+- **Works with page caches.** Every visitor gets the same cached page; the choice is applied in their browser.
+- **Form controls and scrollbars follow.** The browser is told which palette is dark, so its own controls match.
+
+It works with block themes that have at least two color palettes, such as a light and a dark one. Palettes can come from the theme’s color variations (under Styles › Colors in the Site Editor) or from its full style variations, in which case Lamplighter takes only their colors. Child themes work too. Classic themes don’t have palettes in this form, so they aren’t supported.
+
+## The palettes
+
+![The palette picker in the Site Editor, with dark palettes listed before light ones](.wordpress-org/screenshot-3.png)
+
+The Palettes panel in the block’s settings applies to the whole site. Only administrators see it, and it’s saved with the editor’s Save button, under Site.
+
+- **Site palette** shows the colors your site uses now, with a link to them under Styles in the Site Editor.
+- **Palette to switch to** lists your theme’s palettes, dark ones and light ones in separate groups, with the side opposite your site’s colors first.
+- **Follow the visitor’s light or dark mode system setting** is on by default.
+
+### How the automatic pick works
+
+If your theme’s own colors are on the other side of light and dark from your site’s current colors, those come first. Otherwise, among the palettes that are clearly darker (or lighter, on a dark site), it picks the least colorful one that’s closest to your colors swapped around.
+
+Light and dark are worked out from the palettes’ background colors, so a theme that’s dark by default gets a toggle to a light palette, with a sun icon.
+
+## The block
+
+![The toggle selected in the Site Editor, with its settings in the sidebar](.wordpress-org/screenshot-4.png)
+
+- Show an icon, text, or both, with the text before or after the icon.
+- Pick an icon set: a sun and moon, or a half-filled circle.
+- Give the toggle a different text for each state, such as “Dark mode” and “Light mode”.
+- Two styles: a plain button, and Button, which uses your theme’s button styles.
+- Set its typography, text color, spacing and border like any other block.
+- Place it in your header, footer or inside the Navigation block.
+- Preview the other palette in the editor with the Preview button in the block’s toolbar.
+
+You can use more than one toggle, for example one in the header and one in the mobile menu. They switch the same two palettes and stay in step with each other, while each has its own display, icon and text.
+
+The toggle is a real `<button>`. It tells screen readers whether dark mode is on with `aria-pressed`, works with a keyboard, shows a focus outline, and follows right-to-left languages. The icon-only toggle has a clickable area of at least 44 × 44 pixels.
+
+## For theme authors
+
+With the Button style, the toggle uses your theme’s `elements.button` styles, hover included. For the plain style, a theme can add its own styles in `theme.json`:
+
+```json
+{
+	"styles": {
+		"blocks": {
+			"lamplighter/dark-mode-toggle": {
+				"css": "& .wp-block-lamplighter-dark-mode-toggle__button:hover { text-decoration: underline; }"
+			}
+		}
+	}
+}
+```
+
+The `<html>` element gets `data-lamplighter="light"` or `data-lamplighter="dark"`, for any other CSS that should follow the toggle:
+
+```css
+:root[data-lamplighter="dark"] .site-logo {
+	filter: invert(1);
+}
+```
+
+The palettes themselves are your theme’s, so the best way to improve how dark mode looks is to improve the dark palette in the theme.
+
+## For developers
+
+### JavaScript
+
+| Code | What it does |
+| --- | --- |
+| `window.lamplighter.get()` | Returns `light` or `dark`. |
+| `window.lamplighter.set( 'dark' )` | Switches to that palette and remembers the choice. |
+| `window.lamplighter.toggle()` | Switches to the other palette. |
+
+A `lamplighter` event is fired on `document` whenever the palette changes, with the new value as `event.detail`:
+
+```js
+document.addEventListener( 'lamplighter', ( event ) => {
+	console.log( event.detail ); // 'light' or 'dark'
+} );
+```
+
+### Caching
+
+When the palettes are changed, Lamplighter clears the page caches of common caching plugins and hosts: WP Super Cache, W3 Total Cache, WP Rocket, LiteSpeed Cache, WP Fastest Cache, WP-Optimize, Autoptimize, Cache Enabler, Breeze, Hummingbird, SpeedyCache, Jetpack Boost, Nginx Helper, SiteGround, WP Engine, Kinsta, GoDaddy, Bluehost, Pantheon and WordPress.com.
+
+Hosts and other caches can clear theirs on the `lamplighter_clear_caches` action:
+
+```php
+add_action( 'lamplighter_clear_caches', function () {
+	my_host_purge_page_cache();
+} );
+```
+
+With caches that have no hook, such as Cloudflare’s Automatic Platform Optimization, clear the cache by hand after changing the palettes.
+
+## What it stores
+
+- **On your site:** one option, `lamplighter`, with the palette to switch to and whether to follow the visitor’s system setting. It’s removed when the plugin is deleted.
+- **In the visitor’s browser:** their choice of light or dark, in local storage under `lamplighter`. It’s only kept when it differs from their system setting, so a visitor who switches back follows their system again.
+
+No cookies are set, and nothing is sent anywhere.
+
+Visitors with JavaScript turned off still get the palette that matches their system setting, if the toggle follows it. The toggle itself needs JavaScript.
+
+## Requirements
+
+- WordPress 6.6 or later
+- PHP 7.4 or later
+- A block theme with at least two color palettes
+
+## Installation
+
+Install Lamplighter from the [WordPress.org plugin directory](https://wordpress.org/plugins/lamplighter/), or from your own site: go to Plugins › Add Plugin, search for “Lamplighter”, then install and activate it.
+
+Then open the Site Editor and add the Dark Mode Toggle block to your header. Optionally, pick the palette to switch to in the block’s settings, under Palettes.
+
+### From source
+
+The built files are part of the repository, so a clone works as it is. Clone it into `wp-content/plugins/` and activate the plugin:
+
+```sh
+git clone https://github.com/andersnoren/lamplighter.git
+```
+
+## Development
+
+Install the tools once:
+
+```sh
+npm install
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm run build` | Builds the block from `src/` into `build/`, and minifies the head script |
+| `npm start` | Rebuilds the block on every change |
+| `npm run build:head` | Minifies `assets/head.js` into `assets/head.min.js` |
+| `npm run lint:js` | Checks the JavaScript |
+| `npx wp-scripts lint-style src/*.scss` | Checks the styles |
+
+The PHP follows the WordPress coding standards. Check it with [PHP_CodeSniffer](https://github.com/WordPress/WordPress-Coding-Standards) and the `WordPress` standard.
+
+The code is organized like this:
+
+- `lamplighter.php` is the main plugin file.
+- `inc/palettes.php` reads the theme’s palettes, picks the one to switch to and prints the CSS.
+- `assets/head.js` is the small script that sets the palette before the page is drawn. It’s printed inline in the `<head>`, minified, from `assets/head.min.js`.
+- `src/` holds the block’s source, and `build/` the built block.
+- `blueprints/blueprint.json` sets up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on.
+
+## Credits
+
+- The banner uses “Lantaarnopsteker” (The Lamplighter), a woodcut by Dirck de Bray from between 1635 and 1694. The original is in the Rijksmuseum, object RP-P-OB-30.866, and is in the public domain (CC0).
+- The banner is set in Inter by Rasmus Andersson and Young Serif by Bastien Sozeau, both under the SIL Open Font License 1.1.
+- The contrast icon is the “styles” icon from WordPress’s `@wordpress/icons` package, licensed GPLv2 or later.
+- All other icons, including the plugin icon, the block icon and the sun and moon, were made for Lamplighter and are in the public domain.
+
+## License
+
+Lamplighter is free software, released under the [GNU General Public License, version 2 or later](https://www.gnu.org/licenses/gpl-2.0.html).
