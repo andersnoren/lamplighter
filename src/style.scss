@@ -13,6 +13,14 @@ $sun: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox=
 $contrast-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20' fill='none'%3E%3Cpath d='M12 4.75C8 4.75 4.75 8 4.75 12S8 19.25 12 19.25z' fill='%23000'/%3E%3Cpath d='M12 19.25c4 0 7.25-3.25 7.25-7.25S16 4.75 12 4.75 4.75 8 4.75 12 8 19.25 12 19.25z' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
 $contrast-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20' fill='none'%3E%3Cpath d='M12 4.75c4 0 7.25 3.25 7.25 7.25S16 19.25 12 19.25z' fill='%23000'/%3E%3Cpath d='M12 19.25c4 0 7.25-3.25 7.25-7.25S16 4.75 12 4.75 4.75 8 4.75 12 8 19.25 12 19.25z' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E");
 
+// The wrapper holds the button in a flex box rather than on a line of text,
+// so it's only as tall as the button and centers next to other blocks in a
+// row (a menu button, for example). Zero specificity, so layouts and themes
+// win.
+:where(.wp-block-lamplighter-dark-mode-toggle) {
+	display: flex;
+}
+
 .wp-block-lamplighter-dark-mode-toggle__button {
 	display: inline-flex;
 	align-items: center;
