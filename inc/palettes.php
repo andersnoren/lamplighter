@@ -452,8 +452,31 @@ function lamplighter_editor_settings( $settings ) {
 			'same'      => 'current' !== $id && lamplighter_is_current( $state, $current ),
 			// For the preview in the editor.
 			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
+			// All its colors by slug, to start your own colors from.
+			'palette'   => $state['colors'] ?? array(),
 		);
 	}
+	// For your own colors: the site's palette by origin, and which colors the
+	// background, text and links use (or their raw values).
+	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	$slugs = array_column( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ), 'slug' );
+	$use   = function ( $value, $fallbacks ) use ( $slugs ) {
+		$slug = is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
+		return array(
+			'slug' => $slug ?? ( array_values( array_intersect( $fallbacks, $slugs ) )[0] ?? null ),
+			'raw'  => ! $slug && is_string( $value ) && lamplighter_rgb( $value, array() ) ? $value : null,
+		);
+	};
+
+	$settings['lamplighterColors'] = array(
+		'stylesheet' => get_stylesheet(),
+		'blockTheme' => wp_is_block_theme(),
+		'theme'      => array_values( (array) ( $lists['theme'] ?? array() ) ),
+		'custom'     => array_values( (array) ( $lists['custom'] ?? array() ) ),
+		'background' => $use( wp_get_global_styles( array( 'color', 'background' ) ), array( 'base', 'background' ) ),
+		'text'       => $use( wp_get_global_styles( array( 'color', 'text' ) ), array( 'contrast', 'foreground' ) ),
+		'accent'     => $use( wp_get_global_styles( array( 'elements', 'link', 'color', 'text' ) ), array( 'accent', 'accent-1', 'primary' ) ),
+	);
 	// For users who can't read the site settings through the REST API.
 	$settings['lamplighterOptions'] = lamplighter_get_options();
 	return $settings;

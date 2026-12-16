@@ -17,7 +17,7 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
 } from '@wordpress/block-editor';
-import { useCallback, useEffect, useState } from '@wordpress/element';
+import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 // The experimental components are the ones core's own sidebars use (ItemGroup
 // for the rows in Styles → Colors, the stacks and text around them), so
 // the block looks like the rest of the editor. Recheck them on each release.
@@ -50,6 +50,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { arrowUpRight, check, styles as iconContrast } from '@wordpress/icons';
 
 import blockIcon from './icon';
+import OwnColors, { ownPalette, startingPoint } from './own-colors';
 
 // The icon sets in the sidebar's Icon control, as their light-colors icon:
 // Anders's moon, and core's styles icon for contrast.
@@ -154,12 +155,22 @@ function PaletteItem( { palette, title, end, ...props } ) {
  * site's colors first.
  *
  * @param {Object}               props
- * @param {Object[]}             props.options  Palettes to choose from.
- * @param {Object}               props.value    The chosen palette.
- * @param {Object}               props.current  The site's current colors.
- * @param {(id: string) => void} props.onChange Called with a palette's id.
+ * @param {Object[]}             props.options     Palettes to choose from.
+ * @param {Object}               props.value       The chosen palette.
+ * @param {Object}               props.current     The site's current colors.
+ * @param {Object|null}          props.own         Your own colors, if made.
+ * @param {(() => void)|null}    props.onChooseOwn Chooses or makes your own
+ *                                                 colors (null: not offered).
+ * @param {(id: string) => void} props.onChange    Called with a palette's id.
  */
-function PaletteDropdown( { options, value, current, onChange } ) {
+function PaletteDropdown( {
+	options,
+	value,
+	current,
+	own,
+	onChooseOwn,
+	onChange,
+} ) {
 	const isDark = ( palette ) =>
 		palette.luminance !== null && palette.luminance < 0.2;
 	const groups = [
@@ -234,6 +245,31 @@ function PaletteDropdown( { options, value, current, onChange } ) {
 							) ) }
 						</MenuGroup>
 					) ) }
+					{ onChooseOwn && (
+						<MenuGroup>
+							<MenuItem
+								role={ own ? 'menuitemradio' : 'menuitem' }
+								className="components-menu-items-choice"
+								isSelected={ value?.id === 'own' }
+								icon={ value?.id === 'own' ? check : null }
+								onClick={ () => {
+									onChooseOwn();
+									onClose();
+								} }
+							>
+								{ own ? (
+									<HStack justify="flex-start">
+										<Swatches colors={ own.colors } />
+										<span className="lamplighter-item__title">
+											{ own.title }
+										</span>
+									</HStack>
+								) : (
+									__( 'Make your own colors…', 'lamplighter' )
+								) }
+							</MenuItem>
+						</MenuGroup>
+					) }
 				</NavigableMenu>
 			) }
 		/>
@@ -266,7 +302,7 @@ export default function Edit( { attributes, setAttributes } ) {
 	// The palette to switch to and the follow setting are site-wide (a site
 	// setting, as the Site Title block edits the title), so every toggle
 	// agrees. Saved with the editor's Save button; administrators only.
-	const { all, canEditStyles, canManage, options } = useSelect(
+	const { all, canEditStyles, canManage, info, options } = useSelect(
 		( select ) => {
 			const core = select( 'core' );
 			const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
@@ -278,6 +314,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			} );
 			return {
 				all: editorSettings.lamplighter ?? [],
+				info: editorSettings.lamplighterColors,
 				canManage: manage,
 				options: {
 					alternate: '',
@@ -306,14 +343,40 @@ export default function Edit( { attributes, setAttributes } ) {
 	const { alternate: alternatePalette, system: followSystem } = options;
 
 	const current = all.find( ( palette ) => palette.id === 'current' );
-	// A palette with the site's colors now is nothing to switch to.
+	// A palette with the site's colors now is nothing to switch to. Your own
+	// colors are built here instead of taken from PHP, so changes show at once.
 	const choices = all.filter(
-		( palette ) => palette.id !== 'current' && ! palette.same
+		( palette ) =>
+			palette.id !== 'current' && palette.id !== 'own' && ! palette.same
 	);
 	const automatic = current && getAutomatic( choices );
+	const own = info && options.own?.[ info.stylesheet ];
+	const ownItem = useMemo(
+		() => info && ownPalette( own, info ),
+		[ own, info ]
+	);
+	const themeItem = choices.find(
+		( palette ) => palette.id === alternatePalette
+	);
 	const alternateItem =
-		choices.find( ( palette ) => palette.id === alternatePalette ) ??
-		automatic;
+		( alternatePalette === 'own' && ownItem ) || themeItem || automatic;
+	const canMakeOwn =
+		canManage &&
+		!! info?.blockTheme &&
+		info.theme.length + info.custom.length > 0;
+	const setOwn = ( colors ) =>
+		setOptions( {
+			alternate: 'own',
+			own: { ...options.own, [ info.stylesheet ]: colors },
+		} );
+	// Choosing them the first time makes them from the palette chosen now and
+	// turns on the preview, since they're about to be edited.
+	const chooseOwn = () => {
+		setOwn( own ?? startingPoint( alternateItem, info ) );
+		if ( ! own ) {
+			setPreview( true );
+		}
+	};
 
 	// Preview: the alternate palette's CSS in the editor canvas, scoped to an
 	// attribute on its root, while the toggle is on.
@@ -353,7 +416,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		.filter( ( key ) => key.startsWith( 'padding' ) )
 		.forEach( ( key ) => ( buttonStyle[ key ] = spacingStyle[ key ] ) );
 
-	if ( ! current || ! choices.length ) {
+	if ( ! current || ( ! choices.length && ! ownItem && ! canMakeOwn ) ) {
 		return (
 			<div { ...blockProps }>
 				<Placeholder
@@ -558,22 +621,18 @@ export default function Edit( { attributes, setAttributes } ) {
 										'lamplighter'
 									) }
 								</BaseControl.VisualLabel>
-								{ choices.length > 1 || ! alternateItem ? (
-									<PaletteDropdown
-										options={ choices }
-										value={ alternateItem }
-										current={ current }
-										onChange={ ( id ) =>
-											setOptions( { alternate: id } )
-										}
-									/>
-								) : (
-									<ItemGroup isBordered isSeparated>
-										<PaletteItem
-											palette={ alternateItem }
-										/>
-									</ItemGroup>
-								) }
+								<PaletteDropdown
+									options={ choices }
+									value={ alternateItem }
+									current={ current }
+									own={ ownItem }
+									onChooseOwn={
+										canMakeOwn ? chooseOwn : null
+									}
+									onChange={ ( id ) =>
+										setOptions( { alternate: id } )
+									}
+								/>
 								{ ! alternateItem && (
 									<p className="components-base-control__help">
 										{ __(
@@ -583,6 +642,15 @@ export default function Edit( { attributes, setAttributes } ) {
 									</p>
 								) }
 							</fieldset>
+							{ alternateItem?.id === 'own' && (
+								<OwnColors
+									info={ info }
+									own={ own }
+									start={ startingPoint( automatic, info ) }
+									palette={ ownItem }
+									onChange={ setOwn }
+								/>
+							) }
 
 							<ToggleControl
 								label={ __(
