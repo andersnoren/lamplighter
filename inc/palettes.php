@@ -270,6 +270,16 @@ function lamplighter_luminance( $rgb ) {
 }
 
 /**
+ * Returns a color as a hex code.
+ *
+ * @param float[] $rgb Linear sRGB.
+ * @return string
+ */
+function lamplighter_hex( $rgb ) {
+	return '#' . implode( '', array_map( fn( $c ) => sprintf( '%02x', round( 255 * ( $c <= 0.0031308 ? 12.92 * $c : 1.055 * pow( $c, 1 / 2.4 ) - 0.055 ) ) ), $rgb ) );
+}
+
+/**
  * Returns a color in OKLab.
  *
  * @param float[] $rgb Linear sRGB.
@@ -288,8 +298,8 @@ function lamplighter_oklab( $rgb ) {
 }
 
 /**
- * Returns a palette's data, its background luminance, its background and
- * text in OKLab (null where they can't be read), and its own colors by slug.
+ * Returns a palette's data, its background luminance and hex code, its
+ * background and text in OKLab (null where they can't be read), and its own colors by slug.
  *
  * @param string $id `current` or a slug.
  * @return array|null
@@ -333,6 +343,7 @@ function lamplighter_read_state( $id ) {
 	return array(
 		'data'       => $data,
 		'luminance'  => lamplighter_luminance( $background ),
+		'hex'        => $background ? lamplighter_hex( $background ) : null,
 		'background' => $background ? lamplighter_oklab( $background ) : null,
 		'text'       => $text ? lamplighter_oklab( $text ) : null,
 		'colors'     => $own,
@@ -507,15 +518,33 @@ function lamplighter_enqueue() {
 	wp_register_style( 'lamplighter', false, array(), '1' );
 	wp_add_inline_style( 'lamplighter', $css );
 	wp_enqueue_style( 'lamplighter' );
-	$args = wp_json_encode(
+	// The browser's own interface (the address bar, on phones) takes the
+	// palette's background through theme-color; the head script keeps it in
+	// step with the choice. Printed before anything else in <head>, so it
+	// wins over a theme-color tag from the theme.
+	$colors = array(
+		$done  => $config['default']['hex'],
+		$other => $config['alternate']['hex'],
+	);
+	$colors = in_array( null, $colors, true ) ? null : $colors;
+	$args   = wp_json_encode(
 		array(
 			'default' => $config['default']['scheme'],
 			'system'  => $config['system'],
+			'colors'  => $colors,
 		)
 	);
 	add_action(
 		'wp_head',
-		function () use ( $args ) {
+		function () use ( $args, $colors, $config, $done, $other ) {
+			if ( $colors ) {
+				if ( $config['system'] ) {
+					printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $colors[ $done ] ), esc_attr( $done ) );
+					printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $colors[ $other ] ), esc_attr( $other ) );
+				} else {
+					printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $colors[ $done ] ) );
+				}
+			}
 			wp_print_inline_script_tag(
 				// phpcs:ignore WordPress.WP.AlternativeFunctions
 				rtrim( file_get_contents( __DIR__ . '/../assets/head.min.js' ), ";\n" ) . "($args);",

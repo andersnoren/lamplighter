@@ -4,7 +4,8 @@
  * Sets data-lamplighter="light" or "dark" on <html> before the page is drawn:
  * the visitor's stored choice, or the system setting when the block follows
  * it, or the site's default. The CSS is scoped to that attribute, so nothing
- * else has to happen to switch the colors.
+ * else has to happen to switch the colors, apart from the theme-color tags,
+ * which take the chosen palette's background.
  *
  * window.lamplighter (get, set, toggle) is what the block's button calls.
  * The choice is kept in localStorage, not a cookie, so cached pages are the
@@ -26,6 +27,12 @@
 
 	function apply( scheme ) {
 		root.setAttribute( 'data-lamplighter', scheme );
+		// The theme-color tags printed just before this script.
+		if ( config.colors ) {
+			[].forEach.call( document.querySelectorAll( 'meta[name="theme-color"]' ), function ( meta ) {
+				meta.setAttribute( 'content', config.colors[ scheme ] );
+			} );
+		}
 		document.dispatchEvent( new CustomEvent( 'lamplighter', { detail: scheme } ) );
 	}
 
