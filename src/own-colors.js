@@ -278,11 +278,7 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 				</BaseControl.VisualLabel>
 				<DropdownMenu
 					icon={ moreVertical }
-					label={ sprintf(
-						/* translators: %s: A group of colors, such as Theme. */
-						__( '%s color options', 'lamplighter' ),
-						label
-					) }
+					label={ __( 'Color options', 'lamplighter' ) }
 					toggleProps={ { size: 'small' } }
 					controls={ [
 						{
@@ -320,16 +316,15 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
  * @param {(colors: Object) => void} props.onChange Called with the colors to save.
  */
 export default function OwnColors( { info, own, start, palette, onChange } ) {
+	// One list, the theme's colors then the ones added under Styles, as Styles
+	// orders them: here they're edited the same way.
 	const groups = [
-		{ key: 'theme', label: __( 'Theme', 'lamplighter' ), list: info.theme },
 		{
-			key: 'custom',
-			label: __( 'Custom', 'lamplighter' ),
-			list: info.custom,
+			key: 'colors',
+			label: __( 'Colors', 'lamplighter' ),
+			list: [ ...info.theme, ...info.custom ],
 		},
 	].filter( ( group ) => group.list.length );
-	// What the theme's styles put on what, with the WCAG AA minimum for each
-	// (3:1 for headings, as large text).
 	// A role's color by name (Contrast), or its value when it's a fixed color.
 	const colorName = ( role ) =>
 		[ ...info.theme, ...info.custom ].find(
@@ -337,6 +332,8 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 		)?.name ??
 		info[ role ].raw ??
 		'';
+	// What the theme's styles put on what, with the WCAG AA minimum for each
+	// (3:1 for headings, as large text).
 	const hard = [
 		{
 			name: __( 'Text', 'lamplighter' ),

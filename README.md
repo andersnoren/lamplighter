@@ -45,10 +45,10 @@ The Palettes panel in the block’s settings applies to the whole site. Only adm
 
 ### The custom palette
 
-Choose **Create custom palette** at the end of the palette list. It starts as a copy of the palette chosen at the time, or, if there isn’t one, as a dark version of your site’s colors (a light one, if your site is dark), worked out in OKLCH: grays swap light and dark, and accents keep their hue at a lightness that reads on the new background. Your palette’s colors are then listed under Theme and Custom, as under Styles › Colors, each with a color picker, and Preview shows the result on the page as you go.
+Choose **Create custom palette** at the end of the palette list. It starts as a copy of the palette chosen at the time, or, if there isn’t one, as a dark version of your site’s colors (a light one, if your site is dark), worked out in OKLCH: grays swap light and dark, and accents keep their hue at a lightness that reads on the new background. Your palette’s colors are then listed under Colors, in the same order as under Styles › Colors, each showing the color it replaces and opening a color picker, and Preview shows the result on the page as you go.
 
 - A warning lists what would be hard to read with the custom palette, going by what your theme’s styles use: text and links on the background, headings, and button text on the button background.
-- **Reset colors** puts a group back to where the custom palette started.
+- **Reset colors** puts the colors back to where the custom palette started.
 - The custom palette changes palette colors only. Colors set to fixed values under Styles stay the same, and the panel lists them (background, text, links, buttons, headings, captions, citations) so you can change them to palette colors.
 - Each theme keeps its own custom palette. Lamplighter never picks it by itself.
 
