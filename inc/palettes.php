@@ -39,9 +39,10 @@ function lamplighter_get_palettes() {
 		return $palettes;
 	}
 	// Reading every style variation takes a few milliseconds on themes with
-	// many, so the result is kept for a day, per theme, theme version and
-	// language. As core's own theme.json caches, not in development mode, so
-	// edits to a theme's files show at once.
+	// many, so the result is kept for a day, per theme and theme version. As
+	// core's own theme.json caches, not in development mode, so edits to a
+	// theme's files show at once. The cached titles are untranslated, so one
+	// copy serves every language.
 	$theme_dirs = array_unique( array( get_stylesheet_directory(), get_template_directory() ) );
 	$key        = md5(
 		wp_json_encode(
@@ -52,7 +53,6 @@ function lamplighter_get_palettes() {
 				array_map( fn( $dir ) => file_exists( "$dir/theme.json" ) ? filemtime( "$dir/theme.json" ) : 0, $theme_dirs ),
 				get_bloginfo( 'version' ),
 				filemtime( __FILE__ ),
-				determine_locale(),
 			)
 		)
 	);
@@ -72,6 +72,12 @@ function lamplighter_get_palettes() {
 				DAY_IN_SECONDS
 			);
 		}
+	}
+	// Titles in the language of this request, translated with the function
+	// and context core uses for a variation's title.
+	$domain = wp_get_theme()->get( 'TextDomain' );
+	foreach ( $palettes as $slug => $palette ) {
+		$palettes[ $slug ]['title'] = 'default' === $slug ? _x( 'Default', 'palette name', 'lamplighter' ) : translate_settings_using_i18n_schema( 'Style variation name', $palette['title'], $domain );
 	}
 	/**
 	 * Filters the theme's palettes Lamplighter can switch between, before the
@@ -103,16 +109,27 @@ function lamplighter_get_palettes() {
 /**
  * Reads the theme's own palette and its style variations' palettes.
  *
- * @return array Palettes by slug, each with `title` and `data`.
+ * Titles are left untranslated: a palette's slug comes from its title, and
+ * the saved choice must keep matching when the site's language (or an
+ * administrator's own) is another one. lamplighter_get_palettes() translates
+ * them for display.
+ *
+ * @return array Palettes by slug, each with `title` (untranslated) and `data`.
  */
 function lamplighter_read_palettes() {
 	$palettes = array();
 	$theme    = WP_Theme_JSON_Resolver::get_theme_data( array(), array( 'with_supports' => false ) )->get_raw_data();
 	$theme    = array(
 		'slug'  => 'default',
-		'title' => _x( 'Default', 'palette name', 'lamplighter' ),
+		'title' => 'Default',
 	) + $theme;
-	foreach ( array_merge( array( $theme ), WP_Theme_JSON_Resolver::get_style_variations() ) as $variation ) {
+	// Core translates the variations' titles as it reads them; this keeps the
+	// originals for that one call.
+	$original   = fn( $translation, $text, $context ) => 'Style variation name' === $context ? $text : $translation;
+	add_filter( 'gettext_with_context', $original, 10, 3 );
+	$variations = WP_Theme_JSON_Resolver::get_style_variations();
+	remove_filter( 'gettext_with_context', $original, 10 );
+	foreach ( array_merge( array( $theme ), $variations ) as $variation ) {
 		// Variations with no palette (fonts only, say) have nothing to switch.
 		if ( empty( $variation['settings']['color']['palette'] ) ) {
 			continue;
@@ -134,6 +151,10 @@ function lamplighter_read_palettes() {
 			continue;
 		}
 		$slug = sanitize_title( $variation['slug'] ?? $variation['title'] );
+		// Titles in other scripts give slugs the setting can't hold.
+		if ( '' === $slug || sanitize_key( $slug ) !== $slug ) {
+			$slug = 'palette-' . substr( md5( $variation['title'] ), 0, 8 );
+		}
 		while ( isset( $palettes[ $slug ] ) || in_array( $slug, array( 'current', 'own' ), true ) ) {
 			$slug .= '-2';
 		}
