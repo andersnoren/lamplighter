@@ -18,7 +18,7 @@ function lamplighter_register_setting() {
 		'lamplighter',
 		array(
 			'type'              => 'object',
-			// Shown in the editor's save panel.
+			/* translators: The name of the plugin's settings in the editor's save panel, under Site. */
 			'label'             => __( 'Dark mode toggle', 'lamplighter' ),
 			'default'           => array(
 				'alternate' => '',

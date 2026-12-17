@@ -3,7 +3,7 @@
  * to switch to, the custom palette's colors and the system option. Site-wide
  * settings, so only shown to administrators.
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { InspectorControls } from '@wordpress/block-editor';
 // The experimental components are the ones core's own sidebars use (ItemGroup
 // for the rows in Styles → Colors, the stacks around them), so the panel
@@ -120,11 +120,11 @@ function PaletteDropdown( {
 		palette.luminance !== null && palette.luminance < 0.2;
 	const groups = [
 		{
-			label: __( 'Dark', 'lamplighter' ),
+			label: _x( 'Dark', 'group of palettes', 'lamplighter' ),
 			palettes: options.filter( isDark ),
 		},
 		{
-			label: __( 'Light', 'lamplighter' ),
+			label: _x( 'Light', 'group of palettes', 'lamplighter' ),
 			palettes: options.filter( ( palette ) => ! isDark( palette ) ),
 		},
 	];
@@ -268,17 +268,25 @@ export default function PalettesPanel( {
 					__( '%s (edited)', 'lamplighter' ),
 					nearest.palette.title
 				)
-			: __( 'Edited', 'lamplighter' ) );
+			: /* translators: The name shown for the site's palette when its colors match none of the theme's palettes. */
+				__( 'Edited', 'lamplighter' ) );
 	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
 	// Colors set to fixed values under Styles, which the custom palette can't
 	// switch, as lamplighter_fixed_colors() lists them.
 	const fixedLabels = {
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		background: __( 'Background', 'lamplighter' ),
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		text: __( 'Text', 'lamplighter' ),
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		link: __( 'Links', 'lamplighter' ),
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		button: __( 'Buttons', 'lamplighter' ),
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		heading: __( 'Headings', 'lamplighter' ),
+		/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 		caption: __( 'Captions', 'lamplighter' ),
+		/* translators: Part of a site whose color is listed (the Quote block's citation). */
 		cite: __( 'Citations', 'lamplighter' ),
 	};
 	const fixedNames = ( info?.fixed ?? [] )
@@ -291,15 +299,21 @@ export default function PalettesPanel( {
 				<VStack spacing={ 4 } className="lamplighter-stack">
 					<fieldset className="lamplighter-group">
 						<BaseControl.VisualLabel as="legend">
-							{ __( 'Site palette', 'lamplighter' ) }
+							{
+								/* translators: Heading for the palette the site has now, as set under Styles in the Site Editor. */
+								__( 'Site palette', 'lamplighter' )
+							}
 						</BaseControl.VisualLabel>
 						<ItemGroup isBordered isSeparated>
 							{ canEditStyles && ! inSiteEditor && (
 								<Tooltip
-									text={ __(
-										'View in the Site Editor',
-										'lamplighter'
-									) }
+									text={
+										/* translators: Use WordPress's own translation of “Site Editor”. */
+										__(
+											'View in the Site Editor',
+											'lamplighter'
+										)
+									}
 								>
 									<PaletteItem
 										as="a"
@@ -376,10 +390,13 @@ export default function PalettesPanel( {
 					{ alternateItem?.id === 'own' && !! fixedNames.length && (
 						<div className="lamplighter-fixed components-base-control__help">
 							<p>
-								{ __(
-									'These are set to fixed colors under Styles, so they won’t switch:',
-									'lamplighter'
-								) }
+								{
+									/* translators: “Styles” is the Styles panel of the Site Editor; use WordPress's own translation of it. */
+									__(
+										'These are set to fixed colors under Styles, so they won’t switch:',
+										'lamplighter'
+									)
+								}
 							</p>
 							<ul>
 								{ fixedNames.map( ( name ) => (
@@ -395,10 +412,13 @@ export default function PalettesPanel( {
 									<>
 										{ ' ' }
 										<ExternalLink href={ STYLES_URL }>
-											{ __(
-												'Open Styles',
-												'lamplighter'
-											) }
+											{
+												/* translators: “Styles” is the Styles panel of the Site Editor; use WordPress's own translation of it. */
+												__(
+													'Open Styles',
+													'lamplighter'
+												)
+											}
 										</ExternalLink>
 									</>
 								) }

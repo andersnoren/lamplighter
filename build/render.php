@@ -47,6 +47,7 @@ if ( $lamplighter_default ) {
 		esc_attr( trim( 'wp-block-lamplighter-dark-mode-toggle__button ' . ( $lamplighter_button['classnames'] ?? '' ) . ( str_contains( $attributes['className'] ?? '', 'is-style-button' ) ? ' wp-element-button' : '' ) . ( $lamplighter_label ? ' has-text' : '' ) ) ),
 		empty( $lamplighter_button['css'] ) ? '' : ' style="' . esc_attr( $lamplighter_button['css'] ) . '"',
 		$lamplighter_swap ? '' : ' aria-pressed="false"',
+		/* translators: The toggle's name for screen readers, which add whether it's pressed. It names what's on while pressed, not what pressing does. */
 		$lamplighter_label ? '' : ' aria-label="' . esc_attr__( 'Dark colors', 'lamplighter' ) . '"',
 		'before' === $lamplighter_position ? $lamplighter_text : '', // phpcs:ignore WordPress.Security.EscapeOutput
 		$lamplighter_icon, // phpcs:ignore WordPress.Security.EscapeOutput

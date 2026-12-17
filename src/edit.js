@@ -352,7 +352,8 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 			className="wp-block-lamplighter-dark-mode-toggle__label"
 			aria-label={
 				preview
-					? __( 'Text label while switched', 'lamplighter' )
+					? /* translators: The name of the field for the toggle's text while the palette to switch to is showing. */
+						__( 'Text label while switched', 'lamplighter' )
 					: __( 'Text label', 'lamplighter' )
 			}
 			placeholder={
@@ -390,7 +391,10 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 							) }
 							showTooltip
 						>
-							{ __( 'Preview', 'lamplighter' ) }
+							{
+								/* translators: Toolbar button that shows the palette to switch to in the editor, and hides it again. A verb. */
+								__( 'Preview', 'lamplighter' )
+							}
 						</ToolbarButton>
 					</ToolbarGroup>
 				</BlockControls>

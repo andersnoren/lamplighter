@@ -25,12 +25,12 @@ function lamplighter_get_icons() {
 	// the dark colors and cropped to a 20px box so it's the moon's size.
 	$builtin = array(
 		'sun-moon' => array(
-			'label' => __( 'Sun and moon', 'lamplighter' ),
+			'label' => _x( 'Sun and moon', 'icon set', 'lamplighter' ),
 			'light' => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='#000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'><path d='M6.76 1.76C6.44 2.8 6.42 3.9 6.68 4.96C6.95 6.01 7.49 6.97 8.26 7.74C9.03 8.51 9.99 9.05 11.04 9.32C12.1 9.58 13.2 9.56 14.24 9.24C13.94 10.23 13.39 11.13 12.64 11.85C11.89 12.56 10.96 13.07 9.96 13.32C8.95 13.57 7.9 13.56 6.9 13.28C5.9 13 4.99 12.47 4.26 11.74C3.53 11.01 3 10.1 2.72 9.1C2.44 8.1 2.43 7.05 2.68 6.04C2.93 5.04 3.44 4.11 4.16 3.36C4.87 2.61 5.77 2.06 6.76 1.76Z' fill='#000'/></svg>",
 			'dark'  => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='#000' stroke-width='1' stroke-linecap='round' stroke-linejoin='round'><path d='M8 2.5V1M8 13.5V15M2.5 8H1M13.5 8H15M4 4 3 3M4 12l-1 1M12 4l1-1M12 12l1 1'/><circle cx='8' cy='8' r='3.5' fill='#000'/></svg>",
 		),
 		'contrast' => array(
-			'label' => __( 'Contrast', 'lamplighter' ),
+			'label' => _x( 'Contrast', 'icon set', 'lamplighter' ),
 			'light' => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20' fill='none'><path d='M12 4.75C8 4.75 4.75 8 4.75 12S8 19.25 12 19.25z' fill='#000'/><path d='M12 19.25c4 0 7.25-3.25 7.25-7.25S16 4.75 12 4.75 4.75 8 4.75 12 8 19.25 12 19.25z' stroke='#000' stroke-width='1.5' stroke-linejoin='round'/></svg>",
 			'dark'  => "<svg xmlns='http://www.w3.org/2000/svg' viewBox='2 2 20 20' fill='none'><path d='M12 4.75c4 0 7.25 3.25 7.25 7.25S16 19.25 12 19.25z' fill='#000'/><path d='M12 19.25c4 0 7.25-3.25 7.25-7.25S16 4.75 12 4.75 4.75 8 4.75 12 8 19.25 12 19.25z' stroke='#000' stroke-width='1.5' stroke-linejoin='round'/></svg>",
 		),

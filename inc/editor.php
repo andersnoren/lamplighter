@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 function lamplighter_editor_settings( $settings ) {
 	$current = lamplighter_get_state( 'current' );
 	$applied = $current && lamplighter_variation_applied( $current );
-	foreach ( array( 'current' => array( 'title' => __( 'Current site colors', 'lamplighter' ) ) ) + lamplighter_get_palettes() as $id => $palette ) {
+	foreach ( array( 'current' => array( 'title' => '' ) ) + lamplighter_get_palettes() as $id => $palette ) {
 		$state                     = lamplighter_get_state( $id );
 		$settings['lamplighter'][] = array(
 			'id'        => $id,

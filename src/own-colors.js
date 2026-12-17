@@ -216,10 +216,14 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 				</BaseControl.VisualLabel>
 				<DropdownMenu
 					icon={ moreVertical }
-					label={ __( 'Color options', 'lamplighter' ) }
+					label={
+						/* translators: The name of the menu with options for the custom palette's colors. */
+						__( 'Color options', 'lamplighter' )
+					}
 					toggleProps={ { size: 'small' } }
 					controls={ [
 						{
+							/* translators: Menu item that puts the custom palette's colors back to the palette it was made from. */
 							title: __( 'Reset colors', 'lamplighter' ),
 							onClick: onReset,
 							isDisabled: ! changed,
@@ -241,6 +245,25 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 		</div>
 	);
 }
+
+/**
+ * A contrast ratio with one decimal, written the way the editor's language
+ * writes numbers: 4.5 in English, 4,5 in Swedish.
+ *
+ * @param {number} ratio The contrast ratio.
+ * @return {string} The ratio as text.
+ */
+const formatRatio = ( ratio ) => {
+	const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+	try {
+		return ratio.toLocaleString(
+			document.documentElement.lang || undefined,
+			digits
+		);
+	} catch {
+		return ratio.toFixed( 1 );
+	}
+};
 
 /**
  * The color settings, one list as under Styles → Colors, and a warning
@@ -266,6 +289,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 	// (3:1 for headings, as large text).
 	const hard = [
 		{
+			/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 			name: __( 'Text', 'lamplighter' ),
 			color: palette.text,
 			on: palette.background,
@@ -273,6 +297,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			min: 4.5,
 		},
 		{
+			/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 			name: __( 'Links', 'lamplighter' ),
 			color: palette.accent,
 			on: palette.background,
@@ -280,6 +305,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			min: 4.5,
 		},
 		{
+			/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 			name: __( 'Headings', 'lamplighter' ),
 			color: palette.heading,
 			on: palette.background,
@@ -287,6 +313,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			min: 3,
 		},
 		{
+			/* translators: A part of a site with colors of its own, as named under Styles in the Site Editor. */
 			name: __( 'Buttons', 'lamplighter' ),
 			color: palette.buttonText,
 			on: palette.buttonBack,
@@ -310,7 +337,10 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 		<>
 			{ !! list.length && (
 				<ColorGroup
-					label={ __( 'Colors', 'lamplighter' ) }
+					label={
+						/* translators: Heading for the list of the custom palette's colors. */
+						__( 'Colors', 'lamplighter' )
+					}
 					colors={ list.map( ( color ) => ( {
 						name: color.name,
 						slug: color.slug,
@@ -355,7 +385,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 						{ hard.map( ( item ) => (
 							<li key={ item.name }>
 								{ sprintf(
-									/* translators: 1: What's hard to read, such as Links. 2: The color it's in, such as Contrast. 3: The color it's on, such as Base. 4: Their contrast ratio, such as 2.1. */
+									/* translators: 1: What's hard to read, such as Links. 2: The color it's in, such as Contrast. 3: The color it's on, such as Base. 4: Their contrast ratio, already written the way the language writes numbers, such as 2.1. */
 									__(
 										'%1$s: “%2$s” on “%3$s” (%4$s:1)',
 										'lamplighter'
@@ -363,7 +393,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 									item.name,
 									item.front,
 									item.back,
-									item.ratio.toFixed( 1 )
+									formatRatio( item.ratio )
 								) }
 							</li>
 						) ) }

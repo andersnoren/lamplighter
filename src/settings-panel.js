@@ -57,8 +57,12 @@ export default function SettingsPanel( {
 	// text it says what clicking does: “Dark mode” on the light colors (the
 	// second text, for Text only, “Light mode”), the other way round for dark
 	// sites.
-	const dark = __( 'Dark mode', 'lamplighter' );
-	const light = __( 'Light mode', 'lamplighter' );
+	const dark =
+		/* translators: The toggle's text for visitors when none has been typed. It says what pressing the toggle switches to. */
+		__( 'Dark mode', 'lamplighter' );
+	const light =
+		/* translators: The toggle's text for visitors when none has been typed. It says what pressing the toggle switches to. */
+		__( 'Light mode', 'lamplighter' );
 	const setDisplay = ( value ) => {
 		const changes =
 			value === 'before' || value === 'after'
@@ -87,7 +91,10 @@ export default function SettingsPanel( {
 					<SelectControl
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
-						label={ __( 'Display', 'lamplighter' ) }
+						label={
+							/* translators: Setting for what the toggle shows: an icon, text, or both. */
+							__( 'Display', 'lamplighter' )
+						}
 						value={ currentDisplay }
 						options={ displays }
 						onChange={ setDisplay }
@@ -101,7 +108,10 @@ export default function SettingsPanel( {
 								__next40pxDefaultSize
 								__nextHasNoMarginBottom
 								isBlock
-								label={ __( 'Icon', 'lamplighter' ) }
+								label={
+									/* translators: Setting for which icons the toggle uses. */
+									__( 'Icon', 'lamplighter' )
+								}
 								value={ iconSet?.id }
 								onChange={ ( value ) =>
 									setAttributes( { icon: value } )
@@ -121,7 +131,10 @@ export default function SettingsPanel( {
 						<SelectControl
 							__next40pxDefaultSize
 							__nextHasNoMarginBottom
-							label={ __( 'Icon', 'lamplighter' ) }
+							label={
+								/* translators: Setting for which icons the toggle uses. */
+								__( 'Icon', 'lamplighter' )
+							}
 							value={ iconSet?.id }
 							options={ iconSets.map( ( set ) => ( {
 								value: set.id,
