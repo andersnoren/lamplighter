@@ -344,7 +344,8 @@ function lamplighter_oklab( $rgb ) {
 
 /**
  * Returns a palette's data, its background luminance and hex code, its
- * background and text in OKLab (null where they can't be read), and its own colors by slug.
+ * background and text in OKLab (null where they can't be read), and its own
+ * colors by slug.
  *
  * @param string $id `current` or a slug.
  * @return array|null
@@ -474,11 +475,13 @@ function lamplighter_distance( $a, $b ) {
 
 /**
  * Returns the site's current colors and the alternate, the darker named
- * “dark”; with none chosen, the alternate is the palette with the lowest
- * score, and without one there's no toggle. If one background can't be read, the other one decides: the
- * alternate is dark when its background is darker than mid-gray, or when
- * the site's is lighter. With neither, or no site background and no chosen
- * palette, there's no toggle.
+ * “dark”. With none chosen, the alternate is the palette with the lowest
+ * score, and without one there's no toggle.
+ *
+ * If one background can't be read, the other one decides: the alternate is
+ * dark when its background is darker than mid-gray, or when the site's is
+ * lighter. With neither, or no site background and no chosen palette,
+ * there's no toggle.
  *
  * @return array|null
  */
@@ -487,14 +490,19 @@ function lamplighter_get_config() {
 	$default   = lamplighter_get_state( 'current' );
 	$alternate = $options['alternate'] ? lamplighter_get_state( $options['alternate'] ) : null;
 	$alternate = lamplighter_is_current( $alternate, $default ) ? null : $alternate;
-	$best      = INF;
-	$applied   = ! $alternate && $default && lamplighter_variation_applied( $default );
-	foreach ( $alternate || null === ( $default['luminance'] ?? null ) ? array() : array_keys( lamplighter_get_palettes() ) as $id ) {
-		$state = lamplighter_get_state( $id );
-		$score = lamplighter_score( $id, $state, $default, $applied ) ?? INF;
-		if ( $score < $best ) {
-			$alternate = $state;
-			$best      = $score;
+	// With none chosen (or the chosen one gone), the automatic pick: the
+	// palette with the lowest score. It needs the site's background to
+	// compare with.
+	if ( ! $alternate && null !== ( $default['luminance'] ?? null ) ) {
+		$best    = INF;
+		$applied = lamplighter_variation_applied( $default );
+		foreach ( array_keys( lamplighter_get_palettes() ) as $id ) {
+			$state = lamplighter_get_state( $id );
+			$score = lamplighter_score( $id, $state, $default, $applied ) ?? INF;
+			if ( $score < $best ) {
+				$alternate = $state;
+				$best      = $score;
+			}
 		}
 	}
 	$site  = $default['luminance'] ?? null;

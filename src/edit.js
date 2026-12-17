@@ -1,13 +1,11 @@
 /**
- * The block in the editor: the button as visitors first see it, and the
- * sidebar with the site's palette, the palette to switch to and the system
- * option. The toolbar sets the text label's position and previews the switch;
- * the text is typed on the canvas.
+ * The block in the editor: the button as visitors first see it, with the
+ * text typed on the canvas and Preview in the toolbar. The sidebar's panels
+ * are in settings-panel.js (per block) and palettes-panel.js (site-wide).
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import {
 	BlockControls,
-	InspectorControls,
 	RichText,
 	useBlockProps,
 	// Core's Button block uses these to put border and padding on its inner
@@ -24,44 +22,18 @@ import {
 	useState,
 	useSyncExternalStore,
 } from '@wordpress/element';
-// The experimental components are the ones core's own sidebars use (ItemGroup
-// for the rows in Styles → Colors, the stacks and text around them), so
-// the block looks like the rest of the editor. Recheck them on each release.
-/* eslint-disable @wordpress/no-unsafe-wp-apis */
 import {
-	BaseControl,
 	Button,
-	ExternalLink,
-	Dropdown,
-	FlexItem,
-	Icon,
-	MenuGroup,
-	MenuItem,
-	NavigableMenu,
-	PanelBody,
 	Placeholder,
-	SelectControl,
-	ToggleControl,
 	ToolbarButton,
 	ToolbarGroup,
-	Tooltip,
-	VisuallyHidden,
-	__experimentalHStack as HStack,
-	__experimentalItem as Item,
-	__experimentalItemGroup as ItemGroup,
-	__experimentalToggleGroupControl as ToggleGroupControl,
-	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
-/* eslint-enable @wordpress/no-unsafe-wp-apis */
 import { useDispatch, useSelect } from '@wordpress/data';
-import { arrowUpRight, check } from '@wordpress/icons';
 
 import blockIcon from './icon';
-import OwnColors, { ownPalette, startingPoint } from './own-colors';
-
-// Styles → Colors in the Site Editor.
-const STYLES_URL = 'site-editor.php?p=%2Fstyles&section=%2Fcolors';
+import { ownPalette, startingPoint } from './own-colors';
+import PalettesPanel from './palettes-panel';
+import SettingsPanel from './settings-panel';
 
 // An empty list that stays the same one between renders.
 const NONE = [];
@@ -120,23 +92,6 @@ function iconStyle( set ) {
 }
 
 /**
- * An icon set's light icon for the Icon control, drawn as the front end
- * draws it: a mask in the text color.
- *
- * @param {Object} set Icon set.
- * @return {Element} Icon.
- */
-function iconPreview( set ) {
-	const mask = `${ set.light } center / contain no-repeat`;
-	return (
-		<span
-			className="lamplighter-icon-preview"
-			style={ { WebkitMask: mask, mask } }
-		/>
-	);
-}
-
-/**
  * The alternate the front end will use when none is chosen: the palette with
  * the lowest score from lamplighter_score(), as lamplighter_get_config().
  *
@@ -173,180 +128,6 @@ function isDarkAlternate( alternate, current ) {
 		return other !== null && other < 0.5;
 	}
 	return other === null ? site >= 0.5 : other < site;
-}
-
-/**
- * A palette's colors (its first four, from PHP) as stripes, as core previews color
- * variations in Styles → Browse styles. The white base keeps semitransparent
- * colors from showing the sidebar through them.
- *
- * Hidden from screen readers: the row's title names the palette.
- *
- * @param {Object}   props
- * @param {string[]} props.colors Colors.
- */
-function Swatches( { colors } ) {
-	return (
-		<span className="lamplighter-swatches" aria-hidden="true">
-			{ colors.map( ( color, index ) => (
-				<span key={ index } style={ { background: color } } />
-			) ) }
-		</span>
-	);
-}
-
-/**
- * A palette's stripes and name, as a menu item's content.
- *
- * @param {Object} props
- * @param {Object} props.palette Palette.
- */
-function PaletteLabel( { palette } ) {
-	return (
-		<HStack justify="flex-start">
-			<Swatches colors={ palette.colors } />
-			<span className="lamplighter-item__title">{ palette.title }</span>
-		</HStack>
-	);
-}
-
-/**
- * A palette as a row in a bordered item group, as core lists them.
- *
- * @param {Object} props
- * @param {Object} props.palette Palette.
- * @param {string} props.title   Title to show instead of the palette's.
- * @param {Object} props.end     What goes at the end of the row.
- */
-function PaletteItem( { palette, title, end, ...props } ) {
-	return (
-		<Item { ...props } className="lamplighter-item">
-			<HStack justify="flex-start">
-				{ palette && <Swatches colors={ palette.colors } /> }
-				<FlexItem isBlock className="lamplighter-item__title">
-					{ title ?? palette?.title }
-				</FlexItem>
-				{ end }
-			</HStack>
-		</Item>
-	);
-}
-
-/**
- * The colors to switch to: a row that opens a menu under it, with core's
- * menu inside (arrow keys, radio items). The
- * palettes are grouped into dark and light (by background luminance, the
- * same 0.2 that sets `color-scheme` on the front end), the side opposite the
- * site's colors first.
- *
- * @param {Object}               props
- * @param {Object[]}             props.options     Palettes to choose from.
- * @param {Object}               props.value       The chosen palette.
- * @param {Object}               props.current     The site's current colors.
- * @param {Object|null}          props.own         The custom palette, if made.
- * @param {(() => void)|null}    props.onChooseOwn Chooses or makes your own
- *                                                 colors (null: not offered).
- * @param {(id: string) => void} props.onChange    Called with a palette's id.
- */
-function PaletteDropdown( {
-	options,
-	value,
-	current,
-	own,
-	onChooseOwn,
-	onChange,
-} ) {
-	const isDark = ( palette ) =>
-		palette.luminance !== null && palette.luminance < 0.2;
-	const groups = [
-		{
-			label: __( 'Dark', 'lamplighter' ),
-			palettes: options.filter( isDark ),
-		},
-		{
-			label: __( 'Light', 'lamplighter' ),
-			palettes: options.filter( ( palette ) => ! isDark( palette ) ),
-		},
-	];
-	if ( current && isDark( current ) ) {
-		groups.reverse();
-	}
-	const shown = groups.filter( ( group ) => group.palettes.length );
-	return (
-		<Dropdown
-			className="lamplighter-dropdown"
-			// A menu, so under its button, as core's menus; the color pickers
-			// open to the side, as core's color controls.
-			popoverProps={ { placement: 'bottom-start', shift: true } }
-			renderToggle={ ( { isOpen, onToggle } ) => (
-				<ItemGroup isBordered isSeparated>
-					<PaletteItem
-						palette={ value }
-						title={
-							value
-								? undefined
-								: __( 'Choose a palette', 'lamplighter' )
-						}
-						onClick={ onToggle }
-						aria-expanded={ isOpen }
-						aria-haspopup="menu"
-					/>
-				</ItemGroup>
-			) }
-			renderContent={ ( { onClose } ) => (
-				<NavigableMenu
-					role="menu"
-					aria-label={ __( 'Palette to switch to', 'lamplighter' ) }
-					className="lamplighter-dropdown__content"
-				>
-					{ shown.map( ( group ) => (
-						<MenuGroup
-							key={ group.label }
-							label={ shown.length > 1 ? group.label : undefined }
-						>
-							{ group.palettes.map( ( palette ) => (
-								<MenuItem
-									key={ palette.id }
-									role="menuitemradio"
-									className="components-menu-items-choice"
-									isSelected={ palette.id === value?.id }
-									icon={
-										palette.id === value?.id ? check : null
-									}
-									onClick={ () => {
-										onChange( palette.id );
-										onClose();
-									} }
-								>
-									<PaletteLabel palette={ palette } />
-								</MenuItem>
-							) ) }
-						</MenuGroup>
-					) ) }
-					{ onChooseOwn && (
-						<MenuGroup>
-							<MenuItem
-								role={ own ? 'menuitemradio' : 'menuitem' }
-								className="components-menu-items-choice"
-								isSelected={ value?.id === 'own' }
-								icon={ value?.id === 'own' ? check : null }
-								onClick={ () => {
-									onChooseOwn();
-									onClose();
-								} }
-							>
-								{ own ? (
-									<PaletteLabel palette={ own } />
-								) : (
-									__( 'Create custom palette', 'lamplighter' )
-								) }
-							</MenuItem>
-						</MenuGroup>
-					) }
-				</NavigableMenu>
-			) }
-		/>
-	);
 }
 
 /**
@@ -561,44 +342,6 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 		);
 	}
 
-	// The site's colors by name: a palette they match, or the one they share
-	// the most colors with, as edited (changes under Styles).
-	const nearest = all
-		.filter(
-			( palette ) => palette.id !== 'current' && palette.id !== 'own'
-		)
-		.map( ( palette ) => ( {
-			palette,
-			shared: Object.keys( current.palette ?? {} ).filter(
-				( slug ) =>
-					palette.palette?.[ slug ] === current.palette[ slug ]
-			).length,
-		} ) )
-		.sort( ( a, b ) => b.shared - a.shared )[ 0 ];
-	const currentName =
-		all.find( ( palette ) => palette.same )?.title ??
-		( nearest?.shared
-			? sprintf(
-					/* translators: %s: The name of a palette, such as Default. */
-					__( '%s (edited)', 'lamplighter' ),
-					nearest.palette.title
-				)
-			: __( 'Edited', 'lamplighter' ) );
-	const inSiteEditor = window.location.pathname.endsWith( 'site-editor.php' );
-	// Colors set to fixed values under Styles, which the custom palette can't
-	// switch, as lamplighter_fixed_colors() lists them.
-	const fixedLabels = {
-		background: __( 'Background', 'lamplighter' ),
-		text: __( 'Text', 'lamplighter' ),
-		link: __( 'Links', 'lamplighter' ),
-		button: __( 'Buttons', 'lamplighter' ),
-		heading: __( 'Headings', 'lamplighter' ),
-		caption: __( 'Captions', 'lamplighter' ),
-		cite: __( 'Citations', 'lamplighter' ),
-	};
-	const fixedNames = ( info?.fixed ?? [] )
-		.map( ( id ) => fixedLabels[ id ] )
-		.filter( Boolean );
 	// Typed on the canvas, as the Search block's label and button text. With
 	// Preview on it's the text for the palette switched to; left empty, the
 	// first text shows there too (as the placeholder).
@@ -627,37 +370,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 			withoutInteractiveFormatting
 		/>
 	);
-	// Display, one select as the Search block's button position: icon only,
-	// text only, or text before or after the icon (stored as display “both”
-	// plus labelPosition; before and after follow the reading direction, as
-	// the markup does). The first time there's
-	// text it says what clicking does: “Dark mode” on the light colors (the
-	// second text, for Text only, “Light mode”), the other way round for dark
-	// sites.
 	const toDark = ! alternateItem || isDarkAlternate( alternateItem, current );
-	const dark = __( 'Dark mode', 'lamplighter' );
-	const light = __( 'Light mode', 'lamplighter' );
-	const setDisplay = ( value ) => {
-		const changes =
-			value === 'before' || value === 'after'
-				? { display: 'both', labelPosition: value }
-				: { display: value };
-		if ( value !== 'icon' && ! label.trim() ) {
-			changes.label = toDark ? dark : light;
-		}
-		if ( value === 'text' && ! alternateLabel.trim() ) {
-			changes.alternateLabel = toDark ? light : dark;
-		}
-		setAttributes( changes );
-	};
-	const currentDisplay = display === 'both' ? labelPosition : display;
-	const displays = [
-		{ value: 'icon', label: __( 'Icon only', 'lamplighter' ) },
-		{ value: 'text', label: __( 'Text only', 'lamplighter' ) },
-		{ value: 'before', label: __( 'Text before the icon', 'lamplighter' ) },
-		{ value: 'after', label: __( 'Text after the icon', 'lamplighter' ) },
-	];
-
 	const iconSet = resolveIcon( iconSets, icon );
 
 	return (
@@ -682,200 +395,33 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 					</ToolbarGroup>
 				</BlockControls>
 			) }
-			<InspectorControls group="content">
-				<PanelBody title={ __( 'Settings', 'lamplighter' ) }>
-					<VStack spacing={ 4 } className="lamplighter-stack">
-						<SelectControl
-							__next40pxDefaultSize
-							__nextHasNoMarginBottom
-							label={ __( 'Display', 'lamplighter' ) }
-							value={ currentDisplay }
-							options={ displays }
-							onChange={ setDisplay }
-						/>
-						{ /* Icon buttons for up to three sets, as now; more
-						(added by a theme or plugin) get a menu. */ }
-						{ display !== 'text' &&
-							iconSets.length > 1 &&
-							iconSets.length <= 3 && (
-								<ToggleGroupControl
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-									isBlock
-									label={ __( 'Icon', 'lamplighter' ) }
-									value={ iconSet?.id }
-									onChange={ ( value ) =>
-										setAttributes( { icon: value } )
-									}
-								>
-									{ iconSets.map( ( set ) => (
-										<ToggleGroupControlOptionIcon
-											key={ set.id }
-											value={ set.id }
-											icon={ iconPreview( set ) }
-											label={ set.label }
-										/>
-									) ) }
-								</ToggleGroupControl>
-							) }
-						{ display !== 'text' && iconSets.length > 3 && (
-							<SelectControl
-								__next40pxDefaultSize
-								__nextHasNoMarginBottom
-								label={ __( 'Icon', 'lamplighter' ) }
-								value={ iconSet?.id }
-								options={ iconSets.map( ( set ) => ( {
-									value: set.id,
-									label: set.label,
-								} ) ) }
-								onChange={ ( value ) =>
-									setAttributes( { icon: value } )
-								}
-							/>
-						) }
-					</VStack>
-				</PanelBody>
-			</InspectorControls>
+			<SettingsPanel
+				attributes={ attributes }
+				setAttributes={ setAttributes }
+				iconSets={ iconSets }
+				iconSet={ iconSet }
+				toDark={ toDark }
+			/>
 			{ /* Site-wide, so only for administrators, as core's site
 			blocks. */ }
 			{ canManage && (
-				<InspectorControls group="content">
-					<PanelBody title={ __( 'Palettes', 'lamplighter' ) }>
-						<VStack spacing={ 4 } className="lamplighter-stack">
-							<fieldset className="lamplighter-group">
-								<BaseControl.VisualLabel as="legend">
-									{ __( 'Site palette', 'lamplighter' ) }
-								</BaseControl.VisualLabel>
-								<ItemGroup isBordered isSeparated>
-									{ canEditStyles && ! inSiteEditor && (
-										<Tooltip
-											text={ __(
-												'View in the Site Editor',
-												'lamplighter'
-											) }
-										>
-											<PaletteItem
-												as="a"
-												href={ STYLES_URL }
-												target="_blank"
-												rel="noreferrer"
-												palette={ current }
-												title={ currentName }
-												end={
-													<>
-														<Icon
-															icon={
-																arrowUpRight
-															}
-															size={ 20 }
-														/>
-														<VisuallyHidden>
-															{ __(
-																'(opens in a new tab)',
-																'lamplighter'
-															) }
-														</VisuallyHidden>
-													</>
-												}
-											/>
-										</Tooltip>
-									) }
-									{ ( ! canEditStyles || inSiteEditor ) && (
-										<PaletteItem
-											palette={ current }
-											title={ currentName }
-										/>
-									) }
-								</ItemGroup>
-							</fieldset>
-							<fieldset className="lamplighter-group">
-								<BaseControl.VisualLabel as="legend">
-									{ __(
-										'Palette to switch to',
-										'lamplighter'
-									) }
-								</BaseControl.VisualLabel>
-								<PaletteDropdown
-									options={ choices }
-									value={ alternateItem }
-									current={ current }
-									own={ ownItem }
-									onChooseOwn={
-										canMakeOwn ? chooseOwn : null
-									}
-									onChange={ ( id ) =>
-										setOptions( { alternate: id } )
-									}
-								/>
-								{ ! alternateItem && (
-									<p className="components-base-control__help">
-										{ __(
-											'Choose the palette to switch to. Until you do, the toggle isn’t shown.',
-											'lamplighter'
-										) }
-									</p>
-								) }
-							</fieldset>
-							{ alternateItem?.id === 'own' && (
-								<OwnColors
-									info={ ownInfo }
-									own={ own }
-									start={ ownStart }
-									palette={ ownItem }
-									onChange={ setOwn }
-								/>
-							) }
-
-							<ToggleControl
-								label={ __(
-									'Follow the visitor’s light or dark mode system setting',
-									'lamplighter'
-								) }
-								checked={ followSystem }
-								onChange={ ( value ) =>
-									setOptions( { system: value } )
-								}
-								__nextHasNoMarginBottom
-							/>
-							{ alternateItem?.id === 'own' &&
-								!! fixedNames.length && (
-									<div className="lamplighter-fixed components-base-control__help">
-										<p>
-											{ __(
-												'These are set to fixed colors under Styles, so they won’t switch:',
-												'lamplighter'
-											) }
-										</p>
-										<ul>
-											{ fixedNames.map( ( name ) => (
-												<li key={ name }>{ name }</li>
-											) ) }
-										</ul>
-										<p>
-											{ __(
-												'Choose palette colors for them to make them switch.',
-												'lamplighter'
-											) }
-											{ canEditStyles &&
-												! inSiteEditor && (
-													<>
-														{ ' ' }
-														<ExternalLink
-															href={ STYLES_URL }
-														>
-															{ __(
-																'Open Styles',
-																'lamplighter'
-															) }
-														</ExternalLink>
-													</>
-												) }
-										</p>
-									</div>
-								) }
-						</VStack>
-					</PanelBody>
-				</InspectorControls>
+				<PalettesPanel
+					all={ all }
+					current={ current }
+					info={ info }
+					choices={ choices }
+					alternateItem={ alternateItem }
+					own={ own }
+					ownItem={ ownItem }
+					ownInfo={ ownInfo }
+					ownStart={ ownStart }
+					canEditStyles={ canEditStyles }
+					canMakeOwn={ canMakeOwn }
+					followSystem={ followSystem }
+					onChooseOwn={ chooseOwn }
+					onSetOwn={ setOwn }
+					onChange={ setOptions }
+				/>
 			) }
 			{ ! alternateItem && (
 				// Nothing to switch to yet, so nothing on the site either: core's
