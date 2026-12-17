@@ -415,9 +415,15 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 	const current = all.find( ( palette ) => palette.id === 'current' );
 	// A palette with the site's colors now is nothing to switch to. Your own
 	// colors are built here instead of taken from PHP, so changes show at once.
-	const choices = all.filter(
-		( palette ) =>
-			palette.id !== 'current' && palette.id !== 'own' && ! palette.same
+	const choices = useMemo(
+		() =>
+			all.filter(
+				( palette ) =>
+					palette.id !== 'current' &&
+					palette.id !== 'own' &&
+					! palette.same
+			),
+		[ all ]
 	);
 	const automatic = current && getAutomatic( choices );
 	const own = info && options.own?.[ info.stylesheet ];
@@ -433,6 +439,20 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 	const ownItem = useMemo(
 		() => ownInfo && ownPalette( own, ownInfo ),
 		[ own, ownInfo ]
+	);
+	// Where Reset colors goes back to: the palette it was made from, or the
+	// guess. Worked out once, not on every change of a color.
+	const hasOwn = !! own;
+	const ownFrom = own?.from;
+	const ownStart = useMemo(
+		() =>
+			hasOwn && info
+				? startingPoint(
+						choices.find( ( palette ) => palette.id === ownFrom ),
+						info
+					)
+				: null,
+		[ hasOwn, ownFrom, choices, info ]
 	);
 	const themeItem = choices.find(
 		( palette ) => palette.id === alternatePalette
@@ -790,13 +810,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 								<OwnColors
 									info={ ownInfo }
 									own={ own }
-									start={ startingPoint(
-										choices.find(
-											( palette ) =>
-												palette.id === own?.from
-										),
-										info
-									) }
+									start={ ownStart }
 									palette={ ownItem }
 									onChange={ setOwn }
 								/>
