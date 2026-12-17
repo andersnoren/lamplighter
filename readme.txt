@@ -131,6 +131,10 @@ Yes. The `lamplighter_palettes` filter adds, changes or removes the palettes Lam
 
 In JavaScript, `window.lamplighter` gets, sets and toggles the palette, and a `lamplighter` event is fired on `document` whenever it changes. The [README on GitHub](https://github.com/andersnoren/lamplighter#for-developers) has code examples for all three.
 
+= Where is the source code? =
+
+On GitHub, at [github.com/andersnoren/lamplighter](https://github.com/andersnoren/lamplighter). The block’s editor script and the small script in the page’s head are built from the files there, and the README explains how to build them.
+
 == Screenshots ==
 
 1. Lamplighter adds a toggle that switches your site to your theme’s own dark palette.

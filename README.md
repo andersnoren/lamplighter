@@ -202,7 +202,7 @@ Then open the Site Editor and add the Dark Mode Toggle block to your header. Opt
 
 ### From source
 
-The built files are part of the repository, so a clone works as it is. Clone it into `wp-content/plugins/` and activate the plugin:
+The built files are part of the repository, so a clone works as it is. The release on WordPress.org has only the built plugin; the source in `src/`, the build tools and the tests are here. Clone it into `wp-content/plugins/` and activate the plugin:
 
 ```sh
 git clone https://github.com/andersnoren/lamplighter.git
