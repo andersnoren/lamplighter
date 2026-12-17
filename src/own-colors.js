@@ -25,44 +25,15 @@ import {
 import { useId } from '@wordpress/element';
 import { arrowLeft, arrowRight, moreVertical } from '@wordpress/icons';
 
+import {
+	contrast as contrastRatio,
+	luminance as relativeLuminance,
+	parse,
+	toLinear,
+} from './color';
 import guess from './guess';
 
 const POPOVER = { placement: 'left-start', offset: 36, shift: true };
-
-/**
- * A hex color as red, green, blue (0–255) and alpha (0–1), or null for
- * anything else.
- *
- * @param {string} color Color.
- * @return {number[]|null} Channels.
- */
-function channels( color ) {
-	const hex = /^#([0-9a-f]{3,8})$/i.exec( color ?? '' )?.[ 1 ];
-	if ( ! hex || hex.length === 5 || hex.length === 7 ) {
-		return null;
-	}
-	const full = hex.length < 6 ? hex.replace( /./g, '$&$&' ) : hex;
-	const [ r, g, b, a = 255 ] = full
-		.match( /../g )
-		.map( ( pair ) => parseInt( pair, 16 ) );
-	return [ r, g, b, a / 255 ];
-}
-
-/**
- * Relative luminance (0–1) of red, green and blue (0–255).
- *
- * @param {number[]} rgb Channels.
- * @return {number} Luminance.
- */
-function relative( rgb ) {
-	const [ r, g, b ] = rgb.slice( 0, 3 ).map( ( value ) => {
-		const c = value / 255;
-		return c <= 0.04045
-			? c / 12.92
-			: Math.pow( ( c + 0.055 ) / 1.055, 2.4 );
-	} );
-	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
 
 /**
  * A hex color's relative luminance (0–1), or null for anything else.
@@ -71,33 +42,30 @@ function relative( rgb ) {
  * @return {number|null} Luminance.
  */
 export function luminance( color ) {
-	const rgb = channels( color );
-	return rgb ? relative( rgb ) : null;
+	const parsed = parse( color );
+	return parsed ? relativeLuminance( parsed.rgb ) : null;
 }
 
 /**
  * The contrast ratio of a color on a background, with a translucent color
- * blended onto the background first, or null if either can't be read.
+ * blended onto the background first (as the browser blends them, in sRGB as
+ * written), or null if either can't be read.
  *
  * @param {string} color      Color.
  * @param {string} background Background.
  * @return {number|null} Ratio, 1–21.
  */
 export function contrast( color, background ) {
-	const front = channels( color );
-	const back = channels( background );
+	const front = parse( color );
+	const back = parse( background );
 	if ( ! front || ! back ) {
 		return null;
 	}
-	const mixed = front
-		.slice( 0, 3 )
-		.map(
-			( value, i ) => value * front[ 3 ] + back[ i ] * ( 1 - front[ 3 ] )
-		);
-	const [ light, dark ] = [ relative( mixed ), relative( back ) ].sort(
-		( a, b ) => b - a
+	const alpha = front.alpha ? parseInt( front.alpha, 16 ) / 255 : 1;
+	const mixed = front.srgb.map( ( value, i ) =>
+		toLinear( value * alpha + back.srgb[ i ] * ( 1 - alpha ) )
 	);
-	return ( light + 0.05 ) / ( dark + 0.05 );
+	return contrastRatio( mixed, back.rgb );
 }
 
 /**

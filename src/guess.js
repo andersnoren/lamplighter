@@ -16,37 +16,14 @@
  * It's a starting point to adjust, not a finished palette.
  */
 
+import { contrast, parse, toGamma } from './color';
+
 // Lightness targets: the new background and text, and the band accents are
 // kept in, for each direction.
 const TO_DARK = { background: 0.19, text: 0.93, accent: [ 0.7, 0.84 ] };
 const TO_LIGHT = { background: 0.985, text: 0.22, accent: [ 0.42, 0.58 ] };
 const NEUTRAL = 0.03; // Chroma below this counts as gray.
 const CALMER = 0.85; // Chroma kept on accents.
-
-const toLinear = ( c ) =>
-	c <= 0.04045 ? c / 12.92 : Math.pow( ( c + 0.055 ) / 1.055, 2.4 );
-const toGamma = ( c ) =>
-	c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow( c, 1 / 2.4 ) - 0.055;
-
-/**
- * Reads a hex color.
- *
- * @param {string} color `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`.
- * @return {{rgb: number[], alpha: string}|null} Linear sRGB and any alpha.
- */
-function parse( color ) {
-	const hex = /^#([0-9a-f]{3,8})$/i.exec( color ?? '' )?.[ 1 ];
-	if ( ! hex || ! [ 3, 4, 6, 8 ].includes( hex.length ) ) {
-		return null;
-	}
-	const full = hex.length < 6 ? hex.replace( /./g, '$&$&' ) : hex;
-	return {
-		rgb: [ 0, 2, 4 ].map( ( i ) =>
-			toLinear( parseInt( full.slice( i, i + 2 ), 16 ) / 255 )
-		),
-		alpha: full.slice( 6 ),
-	};
-}
 
 /**
  * Linear sRGB to OKLCH.
@@ -116,20 +93,6 @@ function toHex( [ L, C, h ], alpha ) {
 			.join( '' ) +
 		alpha
 	);
-}
-
-/**
- * WCAG contrast between two linear sRGB colors.
- *
- * @param {number[]} a Color.
- * @param {number[]} b Color.
- * @return {number} Ratio, 1 to 21.
- */
-function contrast( a, b ) {
-	const [ x, y ] = [ a, b ].map(
-		( [ r, g, bl ] ) => 0.2126 * r + 0.7152 * g + 0.0722 * bl
-	);
-	return ( Math.max( x, y ) + 0.05 ) / ( Math.min( x, y ) + 0.05 );
 }
 
 /**

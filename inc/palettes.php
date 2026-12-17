@@ -258,7 +258,7 @@ function lamplighter_rgb( $value, $palette ) {
 		'white' => '#fff',
 		'black' => '#000',
 	)[ $value ] ?? $value;
-	if ( preg_match( '/^#([0-9a-f]{3,8})$/', $value, $m ) ) {
+	if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/', $value, $m ) ) {
 		$hex  = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
 		$srgb = array_map( fn( $i ) => hexdec( substr( $hex, $i, 2 ) ) / 255, array( 0, 2, 4 ) );
 	} elseif ( preg_match( '/^(rgb|hsl)a?\(\s*([\d.]+)(%|deg)?[\s,]+([\d.]+)(%?)[\s,]+([\d.]+)(%?)/', $value, $m ) ) {
