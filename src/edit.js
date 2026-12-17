@@ -176,7 +176,7 @@ function isDarkAlternate( alternate, current ) {
 }
 
 /**
- * A palette's first four colors as stripes, as core previews color
+ * A palette's colors (its first four, from PHP) as stripes, as core previews color
  * variations in Styles → Browse styles. The white base keeps semitransparent
  * colors from showing the sidebar through them.
  *
@@ -188,7 +188,7 @@ function isDarkAlternate( alternate, current ) {
 function Swatches( { colors } ) {
 	return (
 		<span className="lamplighter-swatches" aria-hidden="true">
-			{ colors.slice( 0, 4 ).map( ( color, index ) => (
+			{ colors.map( ( color, index ) => (
 				<span key={ index } style={ { background: color } } />
 			) ) }
 		</span>

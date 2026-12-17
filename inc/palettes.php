@@ -626,7 +626,7 @@ function lamplighter_editor_settings( $settings ) {
 		$settings['lamplighter'][] = array(
 			'id'        => $id,
 			'title'     => $palette['title'],
-			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 6 ),
+			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 4 ),
 			'luminance' => $state['luminance'],
 			// The automatic pick in the editor is the lowest score.
 			'score'     => 'current' === $id || ! $current ? null : lamplighter_score( $id, $state, $current, $applied ),
@@ -734,8 +734,9 @@ function lamplighter_sanitize_options( $options ) {
 			'from'   => is_string( $colors['from'] ?? null ) && preg_match( '/^[\w-]+$/', $colors['from'] ) ? $colors['from'] : null,
 		);
 		foreach ( (array) ( $colors['colors'] ?? array() ) as $slug => $color ) {
-			if ( preg_match( '/^[\w-]+$/', $slug ) && $hex( $color ) ) {
-				$own[ $theme ]['colors'][ $slug ] = $hex( $color );
+			$color = $hex( $color );
+			if ( $color && preg_match( '/^[\w-]+$/', $slug ) ) {
+				$own[ $theme ]['colors'][ $slug ] = $color;
 			}
 		}
 	}
@@ -747,12 +748,19 @@ function lamplighter_sanitize_options( $options ) {
 }
 
 /**
- * Returns the site-wide settings with their defaults.
+ * Returns the site-wide settings with their defaults. Read and cleaned once
+ * per request; lamplighter_clear_caches() asks for a fresh copy when they
+ * change.
  *
+ * @param bool $fresh Whether to read them again.
  * @return array
  */
-function lamplighter_get_options() {
-	return lamplighter_sanitize_options( get_option( 'lamplighter', array() ) );
+function lamplighter_get_options( $fresh = false ) {
+	static $options = null;
+	if ( null === $options || $fresh ) {
+		$options = lamplighter_sanitize_options( get_option( 'lamplighter', array() ) );
+	}
+	return $options;
 }
 
 /**
@@ -764,6 +772,8 @@ function lamplighter_get_options() {
  * lamplighter_clear_caches action.
  */
 function lamplighter_clear_caches() {
+	// The settings just changed: drop this request's copy of them.
+	lamplighter_get_options( true );
 	$functions = array( 'wp_cache_clear_cache', 'w3tc_flush_all', 'rocket_clean_domain', 'sg_cachepress_purge_cache', 'wpo_cache_flush', 'pantheon_wp_clear_edge_all', 'WpeCommon::purge_memcached', 'WpeCommon::purge_varnish_cache' );
 	foreach ( $functions as $function ) {
 		if ( is_callable( $function ) ) {

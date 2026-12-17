@@ -125,7 +125,7 @@ export function ownPalette( own, info ) {
 	return {
 		id: 'own',
 		title: __( 'Custom palette', 'lamplighter' ),
-		colors: list.slice( 0, 6 ).map( ( color ) => color.color ),
+		colors: list.slice( 0, 4 ).map( ( color ) => color.color ),
 		palette: map,
 		luminance: lightness,
 		css,
@@ -235,13 +235,13 @@ function ColorRow( { name, color, was, onChange } ) {
 }
 
 /**
- * A group of color rows with a heading and a menu to reset them.
+ * The color rows with their heading and a menu to reset them.
  *
  * @param {Object}                                                     props
  * @param {string}                                                     props.label    Heading.
  * @param {{slug: string, name: string, color: string, was: string}[]} props.colors   Colors, each with the site's color now.
  * @param {(slug: string, color: string) => void}                      props.onChange Called with a changed color.
- * @param {() => void}                                                 props.onReset  Resets the group.
+ * @param {() => void}                                                 props.onReset  Resets the colors.
  * @param {boolean}                                                    props.changed  Whether it differs from where it started.
  */
 function ColorGroup( { label, colors, onChange, onReset, changed } ) {
@@ -281,7 +281,7 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 }
 
 /**
- * The color settings, one group per origin as under Styles, and a warning
+ * The color settings, one list as under Styles → Colors, and a warning
  * for what the theme's styles would make hard to read.
  *
  * @param {Object}                   props
@@ -294,17 +294,10 @@ function ColorGroup( { label, colors, onChange, onReset, changed } ) {
 export default function OwnColors( { info, own, start, palette, onChange } ) {
 	// One list, the theme's colors then the ones added under Styles, as Styles
 	// orders them: here they're edited the same way.
-	const groups = [
-		{
-			key: 'colors',
-			label: __( 'Colors', 'lamplighter' ),
-			list: siteColors( info ),
-		},
-	].filter( ( group ) => group.list.length );
+	const list = siteColors( info );
 	// A role's color by name (Contrast), or its value when it's a fixed color.
 	const colorName = ( role ) =>
-		siteColors( info ).find( ( color ) => color.slug === info[ role ].slug )
-			?.name ??
+		list.find( ( color ) => color.slug === info[ role ].slug )?.name ??
 		info[ role ].raw ??
 		'';
 	// What the theme's styles put on what, with the WCAG AA minimum for each
@@ -351,11 +344,10 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 		( a ?? '' ).toLowerCase() === ( b ?? '' ).toLowerCase();
 	return (
 		<>
-			{ groups.map( ( group ) => (
+			{ !! list.length && (
 				<ColorGroup
-					key={ group.key }
-					label={ group.label }
-					colors={ group.list.map( ( color ) => ( {
+					label={ __( 'Colors', 'lamplighter' ) }
+					colors={ list.map( ( color ) => ( {
 						name: color.name,
 						slug: color.slug,
 						color: own.colors[ color.slug ] ?? color.color,
@@ -367,7 +359,7 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 							colors: { ...own.colors, [ slug ]: color },
 						} )
 					}
-					changed={ group.list.some(
+					changed={ list.some(
 						( color ) =>
 							! same(
 								own.colors[ color.slug ] ?? color.color,
@@ -376,13 +368,13 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 					) }
 					onReset={ () => {
 						const colors = { ...own.colors };
-						group.list.forEach( ( color ) => {
+						list.forEach( ( color ) => {
 							colors[ color.slug ] = start.colors[ color.slug ];
 						} );
 						onChange( { ...own, colors } );
 					} }
 				/>
-			) ) }
+			) }
 			{ !! hard.length && (
 				<Notice
 					status="warning"
