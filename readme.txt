@@ -73,6 +73,10 @@ Yes. In the block’s settings, under Palettes, open Palette to switch to and ch
 
 The custom palette changes your palette’s colors. Colors set to fixed values under Styles, instead of palette colors, stay the same, and the block’s settings list them so you can change them to palette colors. Each theme keeps its own custom palette, so switching themes and back doesn’t lose it.
 
+= Why don’t some colors switch? =
+
+Lamplighter switches the colors in your theme’s palette. A color set to a fixed value instead of a palette color stays the same in both modes, whether it’s set under Styles, in a template or pattern, or as a custom color on a block. Choose a palette color there instead, and it will switch. When you make a custom palette, the block’s settings list the fixed colors under Styles.
+
 = How does it pick the palette to switch to? =
 
 If your theme’s own colors are on the other side of light and dark from your site’s current colors, those come first. Otherwise, among the palettes that are clearly darker (or lighter, on a dark site), it picks the least colorful one that’s closest to your colors swapped around. You can always pick another one in the block’s settings.
