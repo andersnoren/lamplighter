@@ -24,9 +24,9 @@ The lamplighters lit the street lamps at dusk and put them out again at dawn. Th
 
 ## How it works
 
-- **Light and fast.** About 2.5 KB on the front end (gzipped), with no extra requests and no jQuery. On Twenty Twenty-Five, Lamplighter adds about 1 ms per page on the server.
 - **Your theme’s palettes.** Pick the palette to switch to in the block’s settings. Until you do, Lamplighter picks one for you: the palette that looks most like your site with the lights turned down.
 - **Or a custom palette.** Create one in the block’s settings, starting from one of your theme’s palettes or from a dark version of your colors that Lamplighter works out for you, and change any of its colors.
+- **Light and fast.** About 2.5 KB on the front end (gzipped), with no extra requests and no jQuery. On Twenty Twenty-Five, Lamplighter adds about 1 ms per page on the server.
 - **Follows the visitor’s system setting.** Visitors whose device is set to dark mode get the dark palette until they use the toggle. You can turn this off.
 - **Remembers the choice.** A visitor’s choice is kept in their browser, so it follows them across pages and visits.
 - **No flash of the wrong colors.** The right palette is set before the page is drawn, and switching happens without a reload.
