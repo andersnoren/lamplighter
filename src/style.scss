@@ -1,6 +1,6 @@
-// The toggle: a wrapper that takes the layout, margin, typography and text
-// color, and the button (a <span> in the editor), which takes the border,
-// padding and block gap and inherits the rest. The Button style adds core's
+// The toggle: a wrapper that takes the layout, margin and typography, and the
+// button (a <span> in the editor), which takes the colors, border, padding and
+// block gap and inherits the rest. The Button style adds core's
 // wp-element-button class, so the theme's button element styles take over.
 // The icons are masks in the text color. Their images come from the icon
 // sets in inc/icons.php, as --lamplighter-icon-light and
@@ -43,6 +43,16 @@
 	text-transform: inherit;
 }
 
+// With a background color, room around the icon and text, which a padding set
+// on the block replaces.
+.wp-block-lamplighter-dark-mode-toggle__button.has-background:where(:not(.wp-element-button)) {
+	padding: 0.5em;
+}
+
+.wp-block-lamplighter-dark-mode-toggle__button.has-background.has-text:where(:not(.wp-element-button)) {
+	padding: 0.5em 0.75em;
+}
+
 // The icon alone: a hover background drawn a little outside the button, so
 // it doesn't take up room or move the icon, and a target of at least 44 by 44
 // pixels around it for fingers.
@@ -72,7 +82,7 @@
 // Hover cues for the default style, at zero specificity so any theme rule
 // wins: a faint background in the text color behind the icon alone, and an
 // underline under text, as links have.
-:where(.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button, .has-text):hover) {
+:where(.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button, .has-text, .has-background):hover) {
 	--lamplighter-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
 }
 

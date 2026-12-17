@@ -8,8 +8,10 @@ import {
 	BlockControls,
 	RichText,
 	useBlockProps,
-	// Core's Button block uses these to put border and padding on its inner
-	// element.
+	// Core's Button block uses these to put colors, border and padding on its
+	// inner element.
+	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
+	__experimentalUseColorProps as useColorProps,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalUseBorderProps as useBorderProps,
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
@@ -302,9 +304,11 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 		}
 	}, [] );
 	const blockProps = useBlockProps( { ref: canvasRef } );
+	const colorProps = useColorProps( attributes );
 	const borderProps = useBorderProps( attributes );
 	const spacingStyle = getSpacingClassesAndStyles( attributes ).style ?? {};
 	const buttonStyle = {
+		...colorProps.style,
 		...borderProps.style,
 		gap: toCSS( style?.spacing?.blockGap ),
 	};
@@ -471,6 +475,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 							attributes.className?.includes(
 								'is-style-button'
 							) && 'wp-element-button',
+							colorProps.className,
 							borderProps.className,
 							display !== 'icon' && 'has-text',
 							isDark && 'is-dark',

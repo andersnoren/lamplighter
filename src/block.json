@@ -52,9 +52,13 @@
 		"html": false,
 		"color": {
 			"text": true,
-			"background": false,
+			"background": true,
+			"gradients": true,
+			"enableContrastChecker": false,
+			"__experimentalSkipSerialization": true,
 			"__experimentalDefaultControls": {
-				"text": true
+				"text": true,
+				"background": true
 			}
 		},
 		"typography": {

@@ -1,7 +1,7 @@
 <?php
 /**
- * Renders the toggle. The wrapper takes the layout, margin, typography and
- * text color; the button takes the border, padding and block gap.
+ * Renders the toggle. The wrapper takes the layout, margin and typography;
+ * the button takes the colors, border, padding and block gap.
  *
  * @package Lamplighter
  */
@@ -30,8 +30,19 @@ if ( $lamplighter_default ) {
 			esc_html( $lamplighter_other )
 		);
 	}
+	// A color or gradient from the theme, by its slug, or a custom one.
+	$lamplighter_color = array();
+	foreach ( array(
+		'text'       => 'textColor',
+		'background' => 'backgroundColor',
+		'gradient'   => 'gradient',
+	) as $lamplighter_key => $lamplighter_name ) {
+		$lamplighter_slug                      = $attributes[ $lamplighter_name ] ?? '';
+		$lamplighter_color[ $lamplighter_key ] = $lamplighter_slug ? 'var:preset|' . ( 'gradient' === $lamplighter_key ? 'gradient|' : 'color|' ) . $lamplighter_slug : ( $lamplighter_style['color'][ $lamplighter_key ] ?? null );
+	}
 	$lamplighter_button = wp_style_engine_get_styles(
 		array(
+			'color'   => $lamplighter_color,
 			'border'  => ( $lamplighter_style['border'] ?? array() ) + ( empty( $attributes['borderColor'] ) ? array() : array( 'color' => 'var:preset|color|' . $attributes['borderColor'] ) ),
 			'spacing' => array( 'padding' => $lamplighter_style['spacing']['padding'] ?? null ),
 		)
