@@ -235,7 +235,11 @@ composer lint
 The code is organized like this:
 
 - `lamplighter.php` is the main plugin file.
-- `inc/palettes.php` reads the theme’s palettes and the custom palette, picks the one to switch to and prints the CSS.
+- `inc/palettes.php` reads the theme’s palettes and the custom palette, and picks the one to switch to.
+- `inc/colors.php` holds the color math: reading color values, luminance and OKLab.
+- `inc/output.php` prints the CSS that switches the colors, the theme-color tags and the head script.
+- `inc/settings.php` registers the site-wide settings and clears page caches when they change.
+- `inc/editor.php` gives the block editor the palettes, the site’s colors and the icon sets.
 - `inc/icons.php` holds the icon sets and the `lamplighter_icons` filter.
 - `assets/head.js` is the small script that sets the palette before the page is drawn. It’s printed inline in the `<head>`, minified, from `assets/head.min.js`.
 - `src/` holds the block’s source, and `build/` the built block. The custom palette’s settings are in `src/own-colors.js`, and the dark (or light) version it starts from is worked out in `src/guess.js`. Both use the color math in `src/color.js`.

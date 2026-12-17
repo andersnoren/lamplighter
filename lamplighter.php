@@ -16,7 +16,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
+require __DIR__ . '/inc/colors.php';
 require __DIR__ . '/inc/palettes.php';
+require __DIR__ . '/inc/output.php';
+require __DIR__ . '/inc/settings.php';
+require __DIR__ . '/inc/editor.php';
 require __DIR__ . '/inc/icons.php';
 
 /**

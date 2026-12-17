@@ -1,6 +1,7 @@
 <?php
 /**
- * Reads the theme's palettes and adds the CSS and script that switch them.
+ * Reads the theme's palettes and the custom palette, and picks the one to
+ * switch to.
  *
  * @package Lamplighter
  */
@@ -178,17 +179,6 @@ function lamplighter_site_palette() {
 }
 
 /**
- * Returns the slug of the palette color a value refers to, in either form
- * theme.json uses (`var:preset|color|slug` or the CSS variable).
- *
- * @param mixed $value A color value.
- * @return string|null The slug, or null for anything else.
- */
-function lamplighter_preset_slug( $value ) {
-	return is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
-}
-
-/**
  * Returns the owner's own colors for the active theme as palette data: the
  * site's palette (theme colors, then custom colors) with the saved values put
  * in. Colors with no saved value keep the one they have now, and colors set to
@@ -257,89 +247,39 @@ function lamplighter_color_roles( $styles = array() ) {
 }
 
 /**
- * Returns a color as linear sRGB (0–1 each), following preset references
- * into the palette. Reads hex, rgb(), hsl(), white and black; alpha is
- * ignored.
+ * Which of the site's main colors are set to fixed values instead of palette
+ * colors, so the custom palette can't switch them: the body's background and
+ * text, then elements, as listed in the Palettes panel.
  *
- * @param string $value   Color.
- * @param array  $palette Colors by slug.
- * @return float[]|null
+ * @return string[] Background, text, link, button, heading, caption, cite.
  */
-function lamplighter_rgb( $value, $palette ) {
-	// A palette color can itself refer to another one; three steps at most.
-	for ( $step = 0; $step < 3; $step++ ) {
-		$slug = lamplighter_preset_slug( $value );
-		if ( null === $slug ) {
-			break;
-		}
-		$value = $palette[ $slug ] ?? null;
-	}
-	if ( ! is_string( $value ) ) {
-		return null;
-	}
-	$value = strtolower( trim( $value ) );
-	$value = array(
-		'white' => '#fff',
-		'black' => '#000',
-	)[ $value ] ?? $value;
-	if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/', $value, $m ) ) {
-		$hex  = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
-		$srgb = array_map( fn( $at ) => hexdec( substr( $hex, $at, 2 ) ) / 255, array( 0, 2, 4 ) );
-	} elseif ( preg_match( '/^(rgb|hsl)a?\(\s*([\d.]+)(%|deg)?[\s,]+([\d.]+)(%?)[\s,]+([\d.]+)(%?)/', $value, $m ) ) {
-		if ( 'rgb' === $m[1] ) {
-			$srgb = array_map( fn( $n, $p ) => min( 1, $n / ( $p ? 100 : 255 ) ), array( $m[2], $m[4], $m[6] ), array( $m[3], $m[5], $m[7] ) );
-		} else {
-			$s    = min( 1, $m[4] / 100 ) * min( $m[6] / 100, 1 - $m[6] / 100 );
-			$srgb = array_map(
-				function ( $n ) use ( $m, $s ) {
-					$k = fmod( $n + $m[2] / 30, 12 );
-					return $m[6] / 100 - $s * max( -1, min( $k - 3, 9 - $k, 1 ) );
-				},
-				array( 0, 8, 4 )
-			);
-		}
-	} else {
-		return null;
-	}
-	return array_map( fn( $c ) => $c <= 0.04045 ? $c / 12.92 : pow( ( $c + 0.055 ) / 1.055, 2.4 ), $srgb );
-}
-
-/**
- * Returns a color's relative luminance (0–1).
- *
- * @param float[]|null $rgb Linear sRGB.
- * @return float|null
- */
-function lamplighter_luminance( $rgb ) {
-	return $rgb ? 0.2126 * $rgb[0] + 0.7152 * $rgb[1] + 0.0722 * $rgb[2] : null;
-}
-
-/**
- * Returns a color as a hex code.
- *
- * @param float[] $rgb Linear sRGB.
- * @return string
- */
-function lamplighter_hex( $rgb ) {
-	return '#' . implode( '', array_map( fn( $c ) => sprintf( '%02x', round( 255 * ( $c <= 0.0031308 ? 12.92 * $c : 1.055 * pow( $c, 1 / 2.4 ) - 0.055 ) ) ), $rgb ) );
-}
-
-/**
- * Returns a color in OKLab.
- *
- * @param float[] $rgb Linear sRGB.
- * @return float[]
- */
-function lamplighter_oklab( $rgb ) {
-	list( $r, $g, $b ) = $rgb;
-	$l                 = pow( 0.4122214708 * $r + 0.5363325363 * $g + 0.0514459929 * $b, 1 / 3 );
-	$m                 = pow( 0.2119034982 * $r + 0.6806995451 * $g + 0.1073969566 * $b, 1 / 3 );
-	$s                 = pow( 0.0883024619 * $r + 0.2817188376 * $g + 0.6299787005 * $b, 1 / 3 );
-	return array(
-		0.2104542553 * $l + 0.7936177850 * $m - 0.0040720468 * $s,
-		1.9779984951 * $l - 2.4285922050 * $m + 0.4505937099 * $s,
-		0.0259040371 * $l + 0.7827717662 * $m - 0.8086757660 * $s,
+function lamplighter_fixed_colors() {
+	$styles = (array) wp_get_global_styles();
+	// A value that uses no palette color (or other variable) and isn't a keyword.
+	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/var\b|^\s*(?:inherit|initial|unset|currentcolor|transparent)\s*$/i', $value );
+	$checks = array(
+		'background' => array( array( 'color', 'background' ) ),
+		'text'       => array( array( 'color', 'text' ) ),
+		'link'       => array( array( 'elements', 'link', 'color', 'text' ), array( 'elements', 'link', ':hover', 'color', 'text' ) ),
+		'button'     => array( array( 'elements', 'button', 'color', 'text' ), array( 'elements', 'button', 'color', 'background' ) ),
+		'heading'    => array(),
+		'caption'    => array( array( 'elements', 'caption', 'color', 'text' ), array( 'elements', 'caption', 'color', 'background' ) ),
+		'cite'       => array( array( 'elements', 'cite', 'color', 'text' ) ),
 	);
+	foreach ( array( 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ) as $element ) {
+		$checks['heading'][] = array( 'elements', $element, 'color', 'text' );
+		$checks['heading'][] = array( 'elements', $element, 'color', 'background' );
+	}
+	$found = array();
+	foreach ( $checks as $id => $paths ) {
+		foreach ( $paths as $path ) {
+			if ( $fixed( _wp_array_get( $styles, $path ) ) ) {
+				$found[] = $id;
+				break;
+			}
+		}
+	}
+	return $found;
 }
 
 /**
@@ -463,17 +403,6 @@ function lamplighter_variation_applied( $site ) {
 }
 
 /**
- * Returns the distance between two OKLab colors.
- *
- * @param float[] $a Color.
- * @param float[] $b Color.
- * @return float
- */
-function lamplighter_distance( $a, $b ) {
-	return sqrt( pow( $a[0] - $b[0], 2 ) + pow( $a[1] - $b[1], 2 ) + pow( $a[2] - $b[2], 2 ) );
-}
-
-/**
  * Returns the site's current colors and the alternate, the darker named
  * “dark”. With none chosen, the alternate is the palette with the lowest
  * score, and without one there's no toggle.
@@ -518,344 +447,4 @@ function lamplighter_get_config() {
 		'alternate' => $alternate,
 		'system'    => $options['system'],
 	);
-}
-
-/**
- * Returns a state's color rules, scoped to a selector for <html>.
- *
- * @param array  $state State.
- * @param string $scope Selector for <html>.
- * @return string
- */
-function lamplighter_get_css( $state, $scope ) {
-	$dark = null !== $state['luminance'] && $state['luminance'] < 0.2;
-	$out  = $scope . '{color-scheme:' . ( $dark ? 'dark' : 'light' ) . '}';
-	if ( ! $state['data'] ) {
-		return $out;
-	}
-	$css = ( new WP_Theme_JSON( $state['data'], 'theme' ) )->get_stylesheet( array( 'variables', 'styles' ), array( 'theme' ) );
-	preg_match_all( '/([^{}]+)\{([^{}]*)\}/', $css, $rules, PREG_SET_ORDER );
-	foreach ( $rules as $rule ) {
-		if ( preg_match( '/(^|;)\s*(--|color|background|border|outline|fill|stroke|min-height)/', $rule[2] ) ) {
-			preg_match_all( '/(?:[^,()]+|(\((?:[^()]++|(?1))*\)))+/', $rule[1], $selectors );
-			foreach ( $selectors[0] as $i => $selector ) {
-				$selector           = trim( $selector );
-				$selectors[0][ $i ] = preg_match( '/^(:root|html)(?![\w-])/', $selector ) ? preg_replace( '/^(:root|html)/', $scope, $selector ) : "$scope $selector";
-			}
-			$out .= implode( ',', $selectors[0] ) . '{' . trim( $rule[2] ) . '}';
-		}
-	}
-	return $out;
-}
-
-/**
- * Adds the CSS and pre-paint script; the block renders before wp_head.
- *
- * @return string The default state ('light' or 'dark'), or '' if the toggle
- *                can't work on this page.
- */
-function lamplighter_enqueue() {
-	static $done = '';
-	$config      = $done || did_action( 'wp_head' ) ? null : lamplighter_get_config();
-	if ( ! $config ) {
-		return $done;
-	}
-	$done  = $config['default']['scheme'];
-	$other = $config['alternate']['scheme'];
-	// The toggle (and its menu item in a Navigation block) shows once the head
-	// script has set the attribute, so it's hidden where scripts don't run.
-	$scope     = ":root[data-lamplighter=\"$other\"]";
-	$alternate = lamplighter_get_css( $config['alternate'], $scope );
-	$css       = ':root:not([data-lamplighter]) :is(.wp-block-lamplighter-dark-mode-toggle,.wp-block-navigation-item:has(>.wp-block-lamplighter-dark-mode-toggle)){display:none}' . lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . $alternate;
-	if ( $config['system'] ) {
-		// The same rules for the system setting, until the head script has
-		// set the attribute: the alternate's CSS with another scope, rather
-		// than generated a second time.
-		$css .= "@media (prefers-color-scheme:$other){" . str_replace( $scope, ':root:not([data-lamplighter])', $alternate ) . '}';
-	}
-	wp_register_style( 'lamplighter', false, array(), '1' );
-	wp_add_inline_style( 'lamplighter', $css );
-	wp_enqueue_style( 'lamplighter' );
-	// The browser's own interface (the address bar, on phones) takes the
-	// palette's background through theme-color; the head script keeps it in
-	// step with the choice. Printed before anything else in <head>, so it
-	// wins over a theme-color tag from the theme.
-	$colors = array(
-		$done  => $config['default']['hex'],
-		$other => $config['alternate']['hex'],
-	);
-	lamplighter_head_data(
-		array(
-			'default' => $done,
-			'system'  => $config['system'],
-			'colors'  => in_array( null, $colors, true ) ? null : $colors,
-		)
-	);
-	add_action( 'wp_head', 'lamplighter_print_head', 1 );
-	return $done;
-}
-
-/**
- * Keeps what the head needs between the block's render and wp_head: the
- * default state, whether to follow the system, and the two backgrounds.
- *
- * @param array|null $data Data to keep, or null to read it.
- * @return array|null
- */
-function lamplighter_head_data( $data = null ) {
-	static $stored = null;
-	if ( null !== $data ) {
-		$stored = $data;
-	}
-	return $stored;
-}
-
-/**
- * Prints the theme-color tags and the pre-paint script, first in <head>.
- */
-function lamplighter_print_head() {
-	$data = lamplighter_head_data();
-	if ( ! $data ) {
-		return;
-	}
-	if ( $data['colors'] && $data['system'] ) {
-		foreach ( $data['colors'] as $scheme => $color ) {
-			printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $color ), esc_attr( $scheme ) );
-		}
-	} elseif ( $data['colors'] ) {
-		printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $data['colors'][ $data['default'] ] ) );
-	}
-	wp_print_inline_script_tag(
-		// phpcs:ignore WordPress.WP.AlternativeFunctions
-		rtrim( file_get_contents( __DIR__ . '/../assets/head.min.js' ), ";\n" ) . '(' . wp_json_encode( $data ) . ');',
-		array(
-			'id'               => 'lamplighter-js',
-			'data-cfasync'     => 'false',
-			'nowprocket'       => true,
-			'data-no-optimize' => '1',
-		)
-	);
-}
-
-/**
- * Gives the editor the palettes, with the CSS for the preview.
- *
- * @param array $settings Editor settings.
- * @return array
- */
-function lamplighter_editor_settings( $settings ) {
-	$current = lamplighter_get_state( 'current' );
-	$applied = $current && lamplighter_variation_applied( $current );
-	foreach ( array( 'current' => array( 'title' => __( 'Current site colors', 'lamplighter' ) ) ) + lamplighter_get_palettes() as $id => $palette ) {
-		$state                     = lamplighter_get_state( $id );
-		$settings['lamplighter'][] = array(
-			'id'        => $id,
-			'title'     => $palette['title'],
-			'colors'    => array_slice( array_column( $palette['data']['settings']['color']['palette'] ?? wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), 'color' ), 0, 4 ),
-			'luminance' => $state['luminance'],
-			// The automatic pick in the editor is the lowest score.
-			'score'     => 'current' === $id || ! $current ? null : lamplighter_score( $id, $state, $current, $applied ),
-			// Palettes with the site's colors now are left out of the choices.
-			'same'      => 'current' !== $id && lamplighter_is_current( $state, $current ),
-			// For the preview in the editor.
-			'css'       => lamplighter_get_css( $state, ':root[data-lamplighter-preview]' ),
-			// All its colors by slug, to start a custom palette from.
-			'palette'   => $state['colors'] ?? array(),
-			// What its styles use, for a custom palette copied from it.
-			'roles'     => 'current' === $id ? null : lamplighter_color_roles( $palette['data']['styles'] ?? array() ),
-		);
-	}
-	// For the custom palette: the site's palette by origin, which colors the
-	// background, text, links, headings and buttons use, and which are fixed.
-	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
-
-	$settings['lamplighterColors'] = array(
-		'stylesheet' => get_stylesheet(),
-		'blockTheme' => wp_is_block_theme(),
-		'theme'      => array_values( (array) ( $lists['theme'] ?? array() ) ),
-		'custom'     => array_values( (array) ( $lists['custom'] ?? array() ) ),
-		'fixed'      => lamplighter_fixed_colors(),
-	) + lamplighter_color_roles();
-	// For users who can't read the site settings through the REST API.
-	$settings['lamplighterOptions'] = lamplighter_get_options();
-	// The icon sets, as the CSS the front end uses.
-	foreach ( lamplighter_get_icons() as $id => $set ) {
-		$settings['lamplighterIcons'][] = array(
-			'id'    => $id,
-			'label' => $set['label'],
-			'light' => lamplighter_icon_url( $set['light'] ),
-			'dark'  => lamplighter_icon_url( $set['dark'] ),
-		);
-	}
-	return $settings;
-}
-
-/**
- * Registers the site-wide settings, edited in the block's sidebar through the
- * REST API: the palette to switch to ('' for the automatic pick) and whether
- * to follow the visitor's light or dark mode.
- */
-function lamplighter_register_setting() {
-	register_setting(
-		'lamplighter',
-		'lamplighter',
-		array(
-			'type'              => 'object',
-			// Shown in the editor's save panel.
-			'label'             => __( 'Dark mode toggle', 'lamplighter' ),
-			'default'           => array(
-				'alternate' => '',
-				'system'    => true,
-				'own'       => array(),
-			),
-			'sanitize_callback' => 'lamplighter_sanitize_options',
-			'show_in_rest'      => array(
-				'schema' => array(
-					'type'                 => 'object',
-					'properties'           => array(
-						'alternate' => array( 'type' => 'string' ),
-						'system'    => array( 'type' => 'boolean' ),
-						// The owner's own colors, by theme (stylesheet).
-						'own'       => array(
-							'type'                 => 'object',
-							'additionalProperties' => array(
-								'type'                 => 'object',
-								'properties'           => array(
-									'colors' => array(
-										'type' => 'object',
-										'additionalProperties' => array( 'type' => 'string' ),
-									),
-									// The palette it was made from, for Reset colors.
-									'from'   => array( 'type' => array( 'string', 'null' ) ),
-								),
-								'additionalProperties' => false,
-							),
-						),
-					),
-					'additionalProperties' => false,
-				),
-			),
-		)
-	);
-}
-
-/**
- * Cleans the site-wide settings: hex colors only, and slugs and theme names
- * as WordPress writes them.
- *
- * @param mixed $options Settings.
- * @return array
- */
-function lamplighter_sanitize_options( $options ) {
-	$options = (array) $options;
-	$hex     = fn( $color ) => is_string( $color ) && preg_match( '/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $color ) ? strtolower( $color ) : null;
-	$own     = array();
-	foreach ( (array) ( $options['own'] ?? array() ) as $theme => $colors ) {
-		if ( ! preg_match( '/^[\w.-]+$/', $theme ) || ! is_array( $colors ) ) {
-			continue;
-		}
-		$own[ $theme ] = array(
-			'colors' => array(),
-			'from'   => is_string( $colors['from'] ?? null ) && preg_match( '/^[\w-]+$/', $colors['from'] ) ? $colors['from'] : null,
-		);
-		foreach ( (array) ( $colors['colors'] ?? array() ) as $slug => $color ) {
-			$color = $hex( $color );
-			if ( $color && preg_match( '/^[\w-]+$/', $slug ) ) {
-				$own[ $theme ]['colors'][ $slug ] = $color;
-			}
-		}
-	}
-	return array(
-		'alternate' => sanitize_key( $options['alternate'] ?? '' ),
-		'system'    => (bool) ( $options['system'] ?? true ),
-		'own'       => $own,
-	);
-}
-
-/**
- * Returns the site-wide settings with their defaults. Read and cleaned once
- * per request; lamplighter_clear_caches() asks for a fresh copy when they
- * change.
- *
- * @param bool $fresh Whether to read them again.
- * @return array
- */
-function lamplighter_get_options( $fresh = false ) {
-	static $options = null;
-	if ( null === $options || $fresh ) {
-		$options = lamplighter_sanitize_options( get_option( 'lamplighter', array() ) );
-	}
-	return $options;
-}
-
-/**
- * Clears page caches when the site-wide settings change, since cached pages
- * carry the colors' CSS inline. WordPress has no shared signal for this, so it
- * calls the purge of each common cache plugin and host that is present (the
- * calls The Cache Purger plugin also uses; edge_cache_purge_domain is
- * WordPress.com's). Other hosts can hook in through the
- * lamplighter_clear_caches action.
- */
-function lamplighter_clear_caches() {
-	// The settings just changed: drop this request's copy of them.
-	lamplighter_get_options( true );
-	$functions = array( 'wp_cache_clear_cache', 'w3tc_flush_all', 'rocket_clean_domain', 'sg_cachepress_purge_cache', 'wpo_cache_flush', 'pantheon_wp_clear_edge_all', 'WpeCommon::purge_memcached', 'WpeCommon::purge_varnish_cache' );
-	foreach ( $functions as $function ) {
-		if ( is_callable( $function ) ) {
-			call_user_func( $function );
-		}
-	}
-	if ( class_exists( 'autoptimizeCache' ) ) {
-		autoptimizeCache::clearall();
-	}
-	if ( class_exists( '\SpeedyCache\Delete' ) ) {
-		\SpeedyCache\Delete::run( array() );
-	}
-	global $kinsta_cache;
-	if ( isset( $kinsta_cache->kinsta_cache_purge ) && method_exists( $kinsta_cache->kinsta_cache_purge, 'purge_complete_caches' ) ) {
-		$kinsta_cache->kinsta_cache_purge->purge_complete_caches();
-	}
-	if ( class_exists( '\WPaaS\Cache' ) ) {
-		add_action( 'shutdown', array( '\WPaaS\Cache', 'ban' ), PHP_INT_MAX ); // GoDaddy.
-	}
-	$actions = array( 'litespeed_purge_all', 'wpfc_clear_all_cache', 'cache_enabler_clear_complete_cache', 'breeze_clear_all_cache', 'wphb_clear_page_cache', 'rt_nginx_helper_purge_all', 'jetpack_boost_clear_page_cache_all', 'epc_purge', 'edge_cache_purge_domain', 'lamplighter_clear_caches' );
-	foreach ( $actions as $action ) {
-		do_action( $action ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.DynamicHooknameFound
-	}
-}
-
-/**
- * Which of the site's main colors are set to fixed values instead of palette
- * colors, so the custom palette can't switch them: the body's background and
- * text, then elements, as listed in the Palettes panel.
- *
- * @return string[] Background, text, link, button, heading, caption, cite.
- */
-function lamplighter_fixed_colors() {
-	$styles = (array) wp_get_global_styles();
-	// A value that uses no palette color (or other variable) and isn't a keyword.
-	$fixed  = fn( $value ) => is_string( $value ) && '' !== trim( $value ) && ! preg_match( '/var\b|^\s*(?:inherit|initial|unset|currentcolor|transparent)\s*$/i', $value );
-	$checks = array(
-		'background' => array( array( 'color', 'background' ) ),
-		'text'       => array( array( 'color', 'text' ) ),
-		'link'       => array( array( 'elements', 'link', 'color', 'text' ), array( 'elements', 'link', ':hover', 'color', 'text' ) ),
-		'button'     => array( array( 'elements', 'button', 'color', 'text' ), array( 'elements', 'button', 'color', 'background' ) ),
-		'heading'    => array(),
-		'caption'    => array( array( 'elements', 'caption', 'color', 'text' ), array( 'elements', 'caption', 'color', 'background' ) ),
-		'cite'       => array( array( 'elements', 'cite', 'color', 'text' ) ),
-	);
-	foreach ( array( 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ) as $element ) {
-		$checks['heading'][] = array( 'elements', $element, 'color', 'text' );
-		$checks['heading'][] = array( 'elements', $element, 'color', 'background' );
-	}
-	$found = array();
-	foreach ( $checks as $id => $paths ) {
-		foreach ( $paths as $path ) {
-			if ( $fixed( _wp_array_get( $styles, $path ) ) ) {
-				$found[] = $id;
-				break;
-			}
-		}
-	}
-	return $found;
 }
