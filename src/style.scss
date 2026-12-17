@@ -17,9 +17,16 @@
 .wp-block-lamplighter-dark-mode-toggle__button {
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	gap: 0.5em;
 	box-sizing: border-box;
 	cursor: pointer;
+}
+
+// With a width set on the block in a row or stack (Grow, Max or Fixed), the
+// button fills it. Core gives those blocks a wp-container-content class.
+.wp-block-lamplighter-dark-mode-toggle[class*="wp-container-content-"] > .wp-block-lamplighter-dark-mode-toggle__button {
+	flex-grow: 1;
 }
 
 // The default style: a plain button that looks like the text around it, with
