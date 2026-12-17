@@ -108,8 +108,10 @@
 			}
 			apply( scheme );
 		},
+		// Not through `this`, so the function also works when it's passed
+		// around on its own (as an event handler, say).
 		toggle: function () {
-			this.set( this.get() === 'dark' ? 'light' : 'dark' );
+			window.lamplighter.set( window.lamplighter.get() === 'dark' ? 'light' : 'dark' );
 		},
 	};
 } )
