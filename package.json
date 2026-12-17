@@ -5,11 +5,15 @@
 		"build": "wp-scripts build --webpack-copy-php && npm run build:head",
 		"start": "wp-scripts start --webpack-copy-php",
 		"build:head": "terser assets/head.js --compress expression=true --mangle --output assets/head.min.js",
-		"lint:js": "wp-scripts lint-js src"
+		"lint:js": "wp-scripts lint-js src assets/head.js tests",
+		"lint:style": "wp-scripts lint-style \"src/*.scss\"",
+		"test": "wp-scripts test-unit-js"
 	},
 	"devDependencies": {
 		"@wordpress/scripts": "^37.3.0",
-		"terser": "^5.36.0"
+		"terser": "^5.36.0",
+		"vite": "^8.4.4",
+		"vitest": "^5.1.2"
 	},
 	"dependencies": {
 		"@wordpress/block-editor": "^20.2.0",

@@ -25,48 +25,10 @@ import {
 import { useId } from '@wordpress/element';
 import { arrowLeft, arrowRight, moreVertical } from '@wordpress/icons';
 
-import {
-	contrast as contrastRatio,
-	luminance as relativeLuminance,
-	parse,
-	toLinear,
-} from './color';
+import { contrastOn, luminanceOf } from './color';
 import guess from './guess';
 
 const POPOVER = { placement: 'left-start', offset: 36, shift: true };
-
-/**
- * A hex color's relative luminance (0–1), or null for anything else.
- *
- * @param {string} color Color.
- * @return {number|null} Luminance.
- */
-export function luminance( color ) {
-	const parsed = parse( color );
-	return parsed ? relativeLuminance( parsed.rgb ) : null;
-}
-
-/**
- * The contrast ratio of a color on a background, with a translucent color
- * blended onto the background first (as the browser blends them, in sRGB as
- * written), or null if either can't be read.
- *
- * @param {string} color      Color.
- * @param {string} background Background.
- * @return {number|null} Ratio, 1–21.
- */
-export function contrast( color, background ) {
-	const front = parse( color );
-	const back = parse( background );
-	if ( ! front || ! back ) {
-		return null;
-	}
-	const alpha = front.alpha ? parseInt( front.alpha, 16 ) / 255 : 1;
-	const mixed = front.srgb.map( ( value, i ) =>
-		toLinear( value * alpha + back.srgb[ i ] * ( 1 - alpha ) )
-	);
-	return contrastRatio( mixed, back.rgb );
-}
 
 /**
  * The site's colors in palette order: the theme's, then the ones added under
@@ -113,7 +75,7 @@ export function ownPalette( own, info ) {
 	// Fixed colors (not palette colors) don't switch, so they stay as they are.
 	const value = ( role ) => info[ role ].raw ?? map[ info[ role ].slug ];
 	const background = value( 'background' );
-	const lightness = luminance( background );
+	const lightness = luminanceOf( background );
 	const scope = ':root[data-lamplighter-preview]';
 	const css = `${ scope }{color-scheme:${
 		lightness !== null && lightness < 0.2 ? 'dark' : 'light'
@@ -337,7 +299,9 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 			front: colorName( item.roles[ 0 ] ),
 			back: colorName( item.roles[ 1 ] ),
 			ratio:
-				item.color && item.on ? contrast( item.color, item.on ) : null,
+				item.color && item.on
+					? contrastOn( item.color, item.on )
+					: null,
 		} ) )
 		.filter( ( item ) => item.ratio !== null && item.ratio < item.min );
 	const same = ( a, b ) =>

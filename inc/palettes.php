@@ -576,40 +576,57 @@ function lamplighter_enqueue() {
 		$done  => $config['default']['hex'],
 		$other => $config['alternate']['hex'],
 	);
-	$colors = in_array( null, $colors, true ) ? null : $colors;
-	$args   = wp_json_encode(
+	lamplighter_head_data(
 		array(
-			'default' => $config['default']['scheme'],
+			'default' => $done,
 			'system'  => $config['system'],
-			'colors'  => $colors,
+			'colors'  => in_array( null, $colors, true ) ? null : $colors,
 		)
 	);
-	add_action(
-		'wp_head',
-		function () use ( $args, $colors, $config, $done ) {
-			if ( $colors ) {
-				if ( $config['system'] ) {
-					foreach ( $colors as $scheme => $color ) {
-						printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $color ), esc_attr( $scheme ) );
-					}
-				} else {
-					printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $colors[ $done ] ) );
-				}
-			}
-			wp_print_inline_script_tag(
-				// phpcs:ignore WordPress.WP.AlternativeFunctions
-				rtrim( file_get_contents( __DIR__ . '/../assets/head.min.js' ), ";\n" ) . "($args);",
-				array(
-					'id'               => 'lamplighter-js',
-					'data-cfasync'     => 'false',
-					'nowprocket'       => true,
-					'data-no-optimize' => '1',
-				)
-			);
-		},
-		1
-	);
+	add_action( 'wp_head', 'lamplighter_print_head', 1 );
 	return $done;
+}
+
+/**
+ * Keeps what the head needs between the block's render and wp_head: the
+ * default state, whether to follow the system, and the two backgrounds.
+ *
+ * @param array|null $data Data to keep, or null to read it.
+ * @return array|null
+ */
+function lamplighter_head_data( $data = null ) {
+	static $stored = null;
+	if ( null !== $data ) {
+		$stored = $data;
+	}
+	return $stored;
+}
+
+/**
+ * Prints the theme-color tags and the pre-paint script, first in <head>.
+ */
+function lamplighter_print_head() {
+	$data = lamplighter_head_data();
+	if ( ! $data ) {
+		return;
+	}
+	if ( $data['colors'] && $data['system'] ) {
+		foreach ( $data['colors'] as $scheme => $color ) {
+			printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $color ), esc_attr( $scheme ) );
+		}
+	} elseif ( $data['colors'] ) {
+		printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $data['colors'][ $data['default'] ] ) );
+	}
+	wp_print_inline_script_tag(
+		// phpcs:ignore WordPress.WP.AlternativeFunctions
+		rtrim( file_get_contents( __DIR__ . '/../assets/head.min.js' ), ";\n" ) . '(' . wp_json_encode( $data ) . ');',
+		array(
+			'id'               => 'lamplighter-js',
+			'data-cfasync'     => 'false',
+			'nowprocket'       => true,
+			'data-no-optimize' => '1',
+		)
+	);
 }
 
 /**

@@ -48,3 +48,36 @@ export function contrast( a, b ) {
 	const [ x, y ] = [ luminance( a ), luminance( b ) ];
 	return ( Math.max( x, y ) + 0.05 ) / ( Math.min( x, y ) + 0.05 );
 }
+
+/**
+ * A hex color's relative luminance (0–1), or null for anything else.
+ *
+ * @param {string} color Color.
+ * @return {number|null} Luminance.
+ */
+export function luminanceOf( color ) {
+	const parsed = parse( color );
+	return parsed ? luminance( parsed.rgb ) : null;
+}
+
+/**
+ * The contrast ratio of a color on a background, with a translucent color
+ * blended onto the background first (as the browser blends them, in sRGB as
+ * written), or null if either can't be read.
+ *
+ * @param {string} color      Color.
+ * @param {string} background Background.
+ * @return {number|null} Ratio, 1–21.
+ */
+export function contrastOn( color, background ) {
+	const front = parse( color );
+	const back = parse( background );
+	if ( ! front || ! back ) {
+		return null;
+	}
+	const alpha = front.alpha ? parseInt( front.alpha, 16 ) / 255 : 1;
+	const mixed = front.srgb.map( ( value, i ) =>
+		toLinear( value * alpha + back.srgb[ i ] * ( 1 - alpha ) )
+	);
+	return contrast( mixed, back.rgb );
+}

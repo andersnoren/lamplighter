@@ -221,10 +221,16 @@ npm install
 | `npm run build` | Builds the block from `src/` into `build/`, and minifies the head script |
 | `npm start` | Rebuilds the block on every change |
 | `npm run build:head` | Minifies `assets/head.js` into `assets/head.min.js` |
-| `npm run lint:js` | Checks the JavaScript |
-| `npx wp-scripts lint-style src/*.scss` | Checks the styles |
+| `npm run lint:js` | Checks the JavaScript: the block, the head script and the tests |
+| `npm run lint:style` | Checks the styles |
+| `npm test` | Runs the unit tests for the color math and the palette guess |
 
-The PHP follows the WordPress coding standards. Check it with [PHP_CodeSniffer](https://github.com/WordPress/WordPress-Coding-Standards) and the `WordPress` standard.
+The PHP follows the WordPress coding standards, as set up in `phpcs.xml.dist`. With [Composer](https://getcomposer.org/):
+
+```sh
+composer install
+composer lint
+```
 
 The code is organized like this:
 
@@ -232,7 +238,8 @@ The code is organized like this:
 - `inc/palettes.php` reads the theme’s palettes and the custom palette, picks the one to switch to and prints the CSS.
 - `inc/icons.php` holds the icon sets and the `lamplighter_icons` filter.
 - `assets/head.js` is the small script that sets the palette before the page is drawn. It’s printed inline in the `<head>`, minified, from `assets/head.min.js`.
-- `src/` holds the block’s source, and `build/` the built block. The custom palette’s settings are in `src/own-colors.js`, and the dark (or light) version it starts from is worked out in `src/guess.js`.
+- `src/` holds the block’s source, and `build/` the built block. The custom palette’s settings are in `src/own-colors.js`, and the dark (or light) version it starts from is worked out in `src/guess.js`. Both use the color math in `src/color.js`.
+- `tests/js/` holds the unit tests.
 - Two blueprints set up the WordPress Playground demo: Ipsum, with the toggle in its header and a few pages to try it on. `.wordpress-org/blueprints/blueprint.json`, for the Live Preview button on WordPress.org, installs Lamplighter from the plugin directory; `blueprints/blueprint-github.json`, for the badge above, installs it from this repository. Change the demo content in both.
 
 ## Support

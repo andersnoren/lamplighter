@@ -12,18 +12,28 @@
  * works as soon as it's drawn and needs no script file of its own.
  * The choice is kept in localStorage, not a cookie, so cached pages are the
  * same for everyone.
+ *
+ * This file is one function expression: lamplighter_print_head() prints its
+ * minified copy (assets/head.min.js) followed by the call, with the settings.
+ *
+ * @param {Object}      config         Settings from PHP.
+ * @param {string}      config.default The site's own colors: 'light' or 'dark'.
+ * @param {boolean}     config.system  Whether to follow the system setting.
+ * @param {Object|null} config.colors  The two backgrounds, by 'light' and 'dark'.
  */
+// eslint-disable-next-line no-unused-expressions -- Called by the PHP that prints it.
 ( function ( config ) {
-	var root  = document.documentElement;
-	var key   = 'lamplighter';
-	var query = window.matchMedia( '(prefers-color-scheme: dark)' );
-	var button = '.wp-block-lamplighter-dark-mode-toggle__button';
+	const root = document.documentElement;
+	const key = 'lamplighter';
+	const query = window.matchMedia( '(prefers-color-scheme: dark)' );
+	const button = '.wp-block-lamplighter-dark-mode-toggle__button';
 
 	function stored() {
 		try {
-			var value = localStorage.getItem( key );
+			const value = window.localStorage.getItem( key );
 			return value === 'light' || value === 'dark' ? value : null;
-		} catch ( e ) {
+		} catch {
+			// Storage can be blocked; the choice then lasts for the page.
 			return null;
 		}
 	}
@@ -31,10 +41,12 @@
 	// Every toggle's aria-pressed follows the colors. Toggles with a text for
 	// each state have no aria-pressed; their name changes instead.
 	function pressed() {
-		var buttons = document.querySelectorAll( button + '[aria-pressed]' );
-		for ( var i = 0; i < buttons.length; i++ ) {
-			buttons[ i ].setAttribute( 'aria-pressed', root.getAttribute( 'data-lamplighter' ) === 'dark' ? 'true' : 'false' );
-		}
+		const dark = root.getAttribute( 'data-lamplighter' ) === 'dark';
+		document
+			.querySelectorAll( button + '[aria-pressed]' )
+			.forEach( ( toggle ) => {
+				toggle.setAttribute( 'aria-pressed', dark ? 'true' : 'false' );
+			} );
 	}
 
 	function apply( scheme ) {
@@ -42,76 +54,70 @@
 		pressed();
 		// The theme-color tags printed just before this script.
 		if ( config.colors ) {
-			[].forEach.call( document.querySelectorAll( 'meta[name="theme-color"]' ), function ( meta ) {
-				meta.setAttribute( 'content', config.colors[ scheme ] );
-			} );
+			document
+				.querySelectorAll( 'meta[name="theme-color"]' )
+				.forEach( ( meta ) => {
+					meta.setAttribute( 'content', config.colors[ scheme ] );
+				} );
 		}
-		document.dispatchEvent( new CustomEvent( 'lamplighter', { detail: scheme } ) );
+		document.dispatchEvent(
+			new CustomEvent( 'lamplighter', { detail: scheme } )
+		);
+	}
+
+	function system() {
+		return query.matches ? 'dark' : 'light';
 	}
 
 	function initial() {
-		if ( stored() ) {
-			return stored();
-		}
-		if ( config.system ) {
-			return query.matches ? 'dark' : 'light';
-		}
-		return config.default;
+		return stored() || ( config.system ? system() : config.default );
 	}
 
 	apply( initial() );
 
 	// Follow the system while the visitor hasn't chosen.
-	query.addEventListener(
-		'change',
-		function () {
-			apply( initial() );
-		}
-	);
+	query.addEventListener( 'change', () => apply( initial() ) );
 
 	// Keep other tabs in step.
-	window.addEventListener(
-		'storage',
-		function ( event ) {
-			if ( event.key === key ) {
-				apply( initial() );
-			}
+	window.addEventListener( 'storage', ( event ) => {
+		if ( event.key === key ) {
+			apply( initial() );
 		}
-	);
+	} );
 
 	// The toggles are drawn after this script runs.
 	document.addEventListener( 'DOMContentLoaded', pressed );
 
-	document.addEventListener(
-		'click',
-		function ( event ) {
-			if ( event.target.closest && event.target.closest( button ) ) {
-				window.lamplighter.toggle();
-			}
+	document.addEventListener( 'click', ( event ) => {
+		if ( event.target.closest?.( button ) ) {
+			window.lamplighter.toggle();
 		}
-	);
+	} );
 
 	window.lamplighter = {
-		get: function () {
+		get() {
 			return root.getAttribute( 'data-lamplighter' );
 		},
-		set: function ( scheme ) {
+		set( scheme ) {
 			// A choice that matches the system setting isn't kept, so the
 			// site goes back to following the system.
 			try {
-				if ( config.system && scheme === ( query.matches ? 'dark' : 'light' ) ) {
-					localStorage.removeItem( key );
+				if ( config.system && scheme === system() ) {
+					window.localStorage.removeItem( key );
 				} else {
-					localStorage.setItem( key, scheme );
+					window.localStorage.setItem( key, scheme );
 				}
-			} catch ( e ) {
+			} catch {
+				// Storage can be blocked; the colors still switch.
 			}
 			apply( scheme );
 		},
 		// Not through `this`, so the function also works when it's passed
 		// around on its own (as an event handler, say).
-		toggle: function () {
-			window.lamplighter.set( window.lamplighter.get() === 'dark' ? 'light' : 'dark' );
+		toggle() {
+			window.lamplighter.set(
+				window.lamplighter.get() === 'dark' ? 'light' : 'dark'
+			);
 		},
 	};
-} )
+} );

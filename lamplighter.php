@@ -19,13 +19,37 @@ defined( 'ABSPATH' ) || exit;
 require __DIR__ . '/inc/palettes.php';
 require __DIR__ . '/inc/icons.php';
 
-add_action( 'init', fn() => register_block_type( __DIR__ . '/build' ) );
+/**
+ * Registers the Dark Mode Toggle block.
+ */
+function lamplighter_register_block() {
+	register_block_type( __DIR__ . '/build' );
+}
+
+/**
+ * Deletes the cached copy of the theme's palettes.
+ */
+function lamplighter_delete_palette_cache() {
+	delete_transient( 'lamplighter_palettes' );
+}
+
+/**
+ * Lets the toggle sit in a Navigation block's list, as its own list item.
+ *
+ * @param string[] $blocks Block names the Navigation block wraps in list items.
+ * @return string[]
+ */
+function lamplighter_allow_in_navigation( $blocks ) {
+	$blocks[] = 'lamplighter/dark-mode-toggle';
+	return $blocks;
+}
+
+add_action( 'init', 'lamplighter_register_block' );
 add_action( 'init', 'lamplighter_register_setting' );
 add_action( 'add_option_lamplighter', 'lamplighter_clear_caches' );
 add_action( 'update_option_lamplighter', 'lamplighter_clear_caches' );
 // Where core clears its own theme.json caches.
-add_action( 'switch_theme', fn() => delete_transient( 'lamplighter_palettes' ) );
-add_action( 'start_previewing_theme', fn() => delete_transient( 'lamplighter_palettes' ) );
+add_action( 'switch_theme', 'lamplighter_delete_palette_cache' );
+add_action( 'start_previewing_theme', 'lamplighter_delete_palette_cache' );
 add_filter( 'block_editor_settings_all', 'lamplighter_editor_settings' );
-
-add_filter( 'block_core_navigation_listable_blocks', fn( $blocks ) => array_merge( $blocks, array( 'lamplighter/dark-mode-toggle' ) ) );
+add_filter( 'block_core_navigation_listable_blocks', 'lamplighter_allow_in_navigation' );
