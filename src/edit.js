@@ -60,6 +60,9 @@ import { arrowUpRight, check } from '@wordpress/icons';
 import blockIcon from './icon';
 import OwnColors, { ownPalette, startingPoint } from './own-colors';
 
+// Styles → Colors in the Site Editor.
+const STYLES_URL = 'site-editor.php?p=%2Fstyles&section=%2Fcolors';
+
 // An empty list that stays the same one between renders.
 const NONE = [];
 
@@ -193,6 +196,21 @@ function Swatches( { colors } ) {
 }
 
 /**
+ * A palette's stripes and name, as a menu item's content.
+ *
+ * @param {Object} props
+ * @param {Object} props.palette Palette.
+ */
+function PaletteLabel( { palette } ) {
+	return (
+		<HStack justify="flex-start">
+			<Swatches colors={ palette.colors } />
+			<span className="lamplighter-item__title">{ palette.title }</span>
+		</HStack>
+	);
+}
+
+/**
  * A palette as a row in a bordered item group, as core lists them.
  *
  * @param {Object} props
@@ -300,12 +318,7 @@ function PaletteDropdown( {
 										onClose();
 									} }
 								>
-									<HStack justify="flex-start">
-										<Swatches colors={ palette.colors } />
-										<span className="lamplighter-item__title">
-											{ palette.title }
-										</span>
-									</HStack>
+									<PaletteLabel palette={ palette } />
 								</MenuItem>
 							) ) }
 						</MenuGroup>
@@ -323,12 +336,7 @@ function PaletteDropdown( {
 								} }
 							>
 								{ own ? (
-									<HStack justify="flex-start">
-										<Swatches colors={ own.colors } />
-										<span className="lamplighter-item__title">
-											{ own.title }
-										</span>
-									</HStack>
+									<PaletteLabel palette={ own } />
 								) : (
 									__( 'Create custom palette', 'lamplighter' )
 								) }
@@ -524,6 +532,11 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 		.filter( ( key ) => key.startsWith( 'padding' ) )
 		.forEach( ( key ) => ( buttonStyle[ key ] = spacingStyle[ key ] ) );
 
+	// Shown in the placeholder to users who can't make a palette themselves.
+	const askAdministrator = __(
+		'There’s no palette to switch to yet. An administrator can create a custom palette in this block’s settings.',
+		'lamplighter'
+	);
 	if ( ! current || ( ! choices.length && ! ownItem && ! canMakeOwn ) ) {
 		return (
 			<div { ...blockProps }>
@@ -541,10 +554,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 								'Lamplighter can’t read your theme’s colors, so there’s no palette to switch to.',
 								'lamplighter'
 							) ) ||
-						__(
-							'There’s no palette to switch to yet. An administrator can create a custom palette in this block’s settings.',
-							'lamplighter'
-						)
+						askAdministrator
 					}
 				/>
 			</div>
@@ -746,7 +756,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 										>
 											<PaletteItem
 												as="a"
-												href="site-editor.php?p=%2Fstyles&section=%2Fcolors"
+												href={ STYLES_URL }
 												target="_blank"
 												rel="noreferrer"
 												palette={ current }
@@ -850,7 +860,9 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 												! inSiteEditor && (
 													<>
 														{ ' ' }
-														<ExternalLink href="site-editor.php?p=%2Fstyles&section=%2Fcolors">
+														<ExternalLink
+															href={ STYLES_URL }
+														>
 															{ __(
 																'Open Styles',
 																'lamplighter'
@@ -876,11 +888,7 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 						// An outline until selected, as core's Image block.
 						withIllustration={ ! isSelected }
 						instructions={
-							( ! canMakeOwn &&
-								__(
-									'There’s no palette to switch to yet. An administrator can create a custom palette in this block’s settings.',
-									'lamplighter'
-								) ) ||
+							( ! canMakeOwn && askAdministrator ) ||
 							( choices.length &&
 								__(
 									'Choose a palette to switch to in this block’s settings, or create a custom palette. Until then, the toggle isn’t shown on your site.',

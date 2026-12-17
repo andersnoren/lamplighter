@@ -69,6 +69,17 @@ export function contrast( color, background ) {
 }
 
 /**
+ * The site's colors in palette order: the theme's, then the ones added under
+ * Styles.
+ *
+ * @param {Object} info The site's palette and color roles, from PHP.
+ * @return {Object[]} Colors.
+ */
+function siteColors( info ) {
+	return [ ...info.theme, ...info.custom ];
+}
+
+/**
  * The site's colors in palette order (theme, then custom), each with the
  * saved value where there is one.
  *
@@ -77,7 +88,7 @@ export function contrast( color, background ) {
  * @return {Object[]} Colors.
  */
 function merged( own, info ) {
-	return [ ...info.theme, ...info.custom ].map( ( color ) => ( {
+	return siteColors( info ).map( ( color ) => ( {
 		...color,
 		color: own?.colors?.[ color.slug ] ?? color.color,
 	} ) );
@@ -137,10 +148,7 @@ export function ownPalette( own, info ) {
  */
 export function startingPoint( from, info ) {
 	const site = Object.fromEntries(
-		[ ...info.theme, ...info.custom ].map( ( color ) => [
-			color.slug,
-			color.color,
-		] )
+		siteColors( info ).map( ( color ) => [ color.slug, color.color ] )
 	);
 	if ( from?.palette ) {
 		return {
@@ -290,14 +298,13 @@ export default function OwnColors( { info, own, start, palette, onChange } ) {
 		{
 			key: 'colors',
 			label: __( 'Colors', 'lamplighter' ),
-			list: [ ...info.theme, ...info.custom ],
+			list: siteColors( info ),
 		},
 	].filter( ( group ) => group.list.length );
 	// A role's color by name (Contrast), or its value when it's a fixed color.
 	const colorName = ( role ) =>
-		[ ...info.theme, ...info.custom ].find(
-			( color ) => color.slug === info[ role ].slug
-		)?.name ??
+		siteColors( info ).find( ( color ) => color.slug === info[ role ].slug )
+			?.name ??
 		info[ role ].raw ??
 		'';
 	// What the theme's styles put on what, with the WCAG AA minimum for each

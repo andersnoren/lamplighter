@@ -70,6 +70,16 @@ function lamplighter_resolve_icon( $id ) {
 }
 
 /**
+ * Returns an SVG as a CSS `url()` value, for use as a mask image.
+ *
+ * @param string $svg SVG markup.
+ * @return string
+ */
+function lamplighter_icon_url( $svg ) {
+	return 'url("data:image/svg+xml,' . rawurlencode( $svg ) . '")';
+}
+
+/**
  * Returns an icon set's two icons as CSS variables, which the block's
  * stylesheet uses as masks.
  *
@@ -78,9 +88,5 @@ function lamplighter_resolve_icon( $id ) {
  */
 function lamplighter_icon_style( $id ) {
 	$set = lamplighter_get_icons()[ lamplighter_resolve_icon( $id ) ];
-	return sprintf(
-		'--lamplighter-icon-light:url("data:image/svg+xml,%s");--lamplighter-icon-dark:url("data:image/svg+xml,%s")',
-		rawurlencode( $set['light'] ),
-		rawurlencode( $set['dark'] )
-	);
+	return '--lamplighter-icon-light:' . lamplighter_icon_url( $set['light'] ) . ';--lamplighter-icon-dark:' . lamplighter_icon_url( $set['dark'] );
 }

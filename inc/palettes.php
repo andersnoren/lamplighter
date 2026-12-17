@@ -167,6 +167,28 @@ function lamplighter_read_palettes() {
 }
 
 /**
+ * Returns the site's palette as a list of colors: the theme's, then the ones
+ * added under Styles, as Styles orders them.
+ *
+ * @return array[] Colors, each with `slug`, `name` and `color`.
+ */
+function lamplighter_site_palette() {
+	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
+	return array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) );
+}
+
+/**
+ * Returns the slug of the palette color a value refers to, in either form
+ * theme.json uses (`var:preset|color|slug` or the CSS variable).
+ *
+ * @param mixed $value A color value.
+ * @return string|null The slug, or null for anything else.
+ */
+function lamplighter_preset_slug( $value ) {
+	return is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
+}
+
+/**
  * Returns the owner's own colors for the active theme as palette data: the
  * site's palette (theme colors, then custom colors) with the saved values put
  * in. Colors with no saved value keep the one they have now, and colors set to
@@ -185,9 +207,8 @@ function lamplighter_get_own_palette( $palettes = array() ) {
 	if ( ! $own ) {
 		return null;
 	}
-	$lists   = (array) wp_get_global_settings( array( 'color', 'palette' ) );
 	$palette = array();
-	foreach ( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ) as $color ) {
+	foreach ( lamplighter_site_palette() as $color ) {
 		if ( isset( $color['slug'], $color['color'] ) ) {
 			$color['color'] = $own['colors'][ $color['slug'] ] ?? $color['color'];
 			$palette[]      = $color;
@@ -210,11 +231,10 @@ function lamplighter_get_own_palette( $palettes = array() ) {
  * @return array
  */
 function lamplighter_color_roles( $styles = array() ) {
-	$lists = (array) wp_get_global_settings( array( 'color', 'palette' ) );
-	$slugs = array_column( array_merge( (array) ( $lists['theme'] ?? array() ), (array) ( $lists['custom'] ?? array() ) ), 'slug' );
+	$slugs = array_column( lamplighter_site_palette(), 'slug' );
 	$get   = fn( $path ) => _wp_array_get( $styles, $path ) ?? wp_get_global_styles( $path );
 	$use   = function ( $value, $fallbacks = array() ) use ( $slugs ) {
-		$slug = is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ? $m[1] : null;
+		$slug = lamplighter_preset_slug( $value );
 		return array(
 			'slug' => $slug ?? ( array_values( array_intersect( $fallbacks, $slugs ) )[0] ?? null ),
 			'raw'  => ! $slug && is_string( $value ) && lamplighter_rgb( $value, array() ) ? $value : null,
@@ -246,9 +266,13 @@ function lamplighter_color_roles( $styles = array() ) {
  * @return float[]|null
  */
 function lamplighter_rgb( $value, $palette ) {
-	$i = 0;
-	while ( $i++ < 3 && is_string( $value ) && preg_match( '/^var(?::preset\|color\||\(--wp--preset--color--)([\w-]+)/', $value, $m ) ) {
-		$value = $palette[ $m[1] ] ?? null;
+	// A palette color can itself refer to another one; three steps at most.
+	for ( $step = 0; $step < 3; $step++ ) {
+		$slug = lamplighter_preset_slug( $value );
+		if ( null === $slug ) {
+			break;
+		}
+		$value = $palette[ $slug ] ?? null;
 	}
 	if ( ! is_string( $value ) ) {
 		return null;
@@ -260,7 +284,7 @@ function lamplighter_rgb( $value, $palette ) {
 	)[ $value ] ?? $value;
 	if ( preg_match( '/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/', $value, $m ) ) {
 		$hex  = strlen( $m[1] ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $m[1], 0, 3 ) ) : $m[1];
-		$srgb = array_map( fn( $i ) => hexdec( substr( $hex, $i, 2 ) ) / 255, array( 0, 2, 4 ) );
+		$srgb = array_map( fn( $at ) => hexdec( substr( $hex, $at, 2 ) ) / 255, array( 0, 2, 4 ) );
 	} elseif ( preg_match( '/^(rgb|hsl)a?\(\s*([\d.]+)(%|deg)?[\s,]+([\d.]+)(%?)[\s,]+([\d.]+)(%?)/', $value, $m ) ) {
 		if ( 'rgb' === $m[1] ) {
 			$srgb = array_map( fn( $n, $p ) => min( 1, $n / ( $p ? 100 : 255 ) ), array( $m[2], $m[4], $m[6] ), array( $m[3], $m[5], $m[7] ) );
@@ -562,11 +586,12 @@ function lamplighter_enqueue() {
 	);
 	add_action(
 		'wp_head',
-		function () use ( $args, $colors, $config, $done, $other ) {
+		function () use ( $args, $colors, $config, $done ) {
 			if ( $colors ) {
 				if ( $config['system'] ) {
-					printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $colors[ $done ] ), esc_attr( $done ) );
-					printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $colors[ $other ] ), esc_attr( $other ) );
+					foreach ( $colors as $scheme => $color ) {
+						printf( '<meta name="theme-color" content="%s" media="(prefers-color-scheme: %s)">' . "\n", esc_attr( $color ), esc_attr( $scheme ) );
+					}
 				} else {
 					printf( '<meta name="theme-color" content="%s">' . "\n", esc_attr( $colors[ $done ] ) );
 				}
@@ -633,8 +658,8 @@ function lamplighter_editor_settings( $settings ) {
 		$settings['lamplighterIcons'][] = array(
 			'id'    => $id,
 			'label' => $set['label'],
-			'light' => 'url("data:image/svg+xml,' . rawurlencode( $set['light'] ) . '")',
-			'dark'  => 'url("data:image/svg+xml,' . rawurlencode( $set['dark'] ) . '")',
+			'light' => lamplighter_icon_url( $set['light'] ),
+			'dark'  => lamplighter_icon_url( $set['dark'] ),
 		);
 	}
 	return $settings;
