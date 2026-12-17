@@ -532,9 +532,14 @@ function lamplighter_enqueue() {
 	$other = $config['alternate']['scheme'];
 	// The toggle (and its menu item in a Navigation block) shows once the head
 	// script has set the attribute, so it's hidden where scripts don't run.
-	$css = ':root:not([data-lamplighter]) :is(.wp-block-lamplighter-dark-mode-toggle,.wp-block-navigation-item:has(>.wp-block-lamplighter-dark-mode-toggle)){display:none}' . lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . lamplighter_get_css( $config['alternate'], ":root[data-lamplighter=\"$other\"]" );
+	$scope     = ":root[data-lamplighter=\"$other\"]";
+	$alternate = lamplighter_get_css( $config['alternate'], $scope );
+	$css       = ':root:not([data-lamplighter]) :is(.wp-block-lamplighter-dark-mode-toggle,.wp-block-navigation-item:has(>.wp-block-lamplighter-dark-mode-toggle)){display:none}' . lamplighter_get_css( $config['default'], ":root:not([data-lamplighter=\"$other\"])" ) . $alternate;
 	if ( $config['system'] ) {
-		$css .= "@media (prefers-color-scheme:$other){" . lamplighter_get_css( $config['alternate'], ':root:not([data-lamplighter])' ) . '}';
+		// The same rules for the system setting, until the head script has
+		// set the attribute: the alternate's CSS with another scope, rather
+		// than generated a second time.
+		$css .= "@media (prefers-color-scheme:$other){" . str_replace( $scope, ':root:not([data-lamplighter])', $alternate ) . '}';
 	}
 	wp_register_style( 'lamplighter', false, array(), '1' );
 	wp_add_inline_style( 'lamplighter', $css );
