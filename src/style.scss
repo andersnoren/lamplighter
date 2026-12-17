@@ -86,14 +86,31 @@
 	transform: translate(-50%, -50%);
 }
 
+// With a background color, the same layer lies inside the button, over its
+// background and under the icon and text.
+.wp-block-lamplighter-dark-mode-toggle__button.has-background:where(:not(.wp-element-button))::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	border-radius: inherit;
+	background: var(--lamplighter-hover-background, none);
+}
+
 // Hover cues for the default style, at zero specificity so any theme rule
-// wins: a faint background in the text color behind the icon alone, and an
-// underline under text, as links have.
-:where(.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button, .has-text, .has-background):hover) {
+// wins: a faint background in the text color behind the icon alone, an
+// underline under text, as links have, and with a background color, a tint
+// of the text color over it. The text color is the one that stands out from
+// the background, so the tint shows on light and dark ones alike.
+:where(.wp-block-lamplighter-dark-mode-toggle__button:not(.wp-element-button, .has-text):hover) {
 	--lamplighter-hover-background: color-mix(in srgb, currentcolor 10%, transparent);
 }
 
-:where(.wp-block-lamplighter-dark-mode-toggle__button.has-text:not(.wp-element-button):hover .wp-block-lamplighter-dark-mode-toggle__label) {
+:where(.wp-block-lamplighter-dark-mode-toggle__button.has-background:not(.wp-element-button):hover) {
+	--lamplighter-hover-background: color-mix(in srgb, currentcolor 12%, transparent);
+}
+
+:where(.wp-block-lamplighter-dark-mode-toggle__button.has-text:not(.wp-element-button, .has-background):hover .wp-block-lamplighter-dark-mode-toggle__label) {
 	text-decoration: underline;
 }
 
