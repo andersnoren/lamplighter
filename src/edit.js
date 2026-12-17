@@ -60,6 +60,9 @@ import { arrowUpRight, check } from '@wordpress/icons';
 import blockIcon from './icon';
 import OwnColors, { ownPalette, startingPoint } from './own-colors';
 
+// An empty list that stays the same one between renders.
+const NONE = [];
+
 // Preview is shared by every toggle in the editor, as the palettes are: the
 // canvas has one set of colors, so they all show the same state. It goes
 // back to off when the last toggle is gone.
@@ -368,7 +371,9 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 	// The palette to switch to and the follow setting are site-wide (a site
 	// setting, as the Site Title block edits the title), so every toggle
 	// agrees. Saved with the editor's Save button; administrators only.
-	const { all, canEditStyles, canManage, iconSets, info, options } =
+	// Only values that stay the same between store changes are returned, so
+	// the block doesn't render again on every edit elsewhere in the editor.
+	const { all, canEditStyles, canManage, iconSets, info, saved, edited } =
 		useSelect( ( select ) => {
 			const core = select( 'core' );
 			const stylesId = core.__experimentalGetCurrentGlobalStylesId?.();
@@ -379,18 +384,14 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 				name: 'site',
 			} );
 			return {
-				all: editorSettings.lamplighter ?? [],
+				all: editorSettings.lamplighter ?? NONE,
 				info: editorSettings.lamplighterColors,
-				iconSets: editorSettings.lamplighterIcons ?? [],
+				iconSets: editorSettings.lamplighterIcons ?? NONE,
 				canManage: manage,
-				options: {
-					alternate: '',
-					system: true,
-					...editorSettings.lamplighterOptions,
-					...( manage &&
-						core.getEditedEntityRecord( 'root', 'site' )
-							?.lamplighter ),
-				},
+				saved: editorSettings.lamplighterOptions,
+				edited:
+					manage &&
+					core.getEditedEntityRecord( 'root', 'site' )?.lamplighter,
 				canEditStyles:
 					!! stylesId &&
 					!! core.canUser( 'update', {
@@ -400,6 +401,10 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 					} ),
 			};
 		}, [] );
+	const options = useMemo(
+		() => ( { alternate: '', system: true, ...saved, ...edited } ),
+		[ saved, edited ]
+	);
 	const { editEntityRecord } = useDispatch( 'core' );
 	const setOptions = ( changes ) =>
 		editEntityRecord( 'root', 'site', undefined, {
