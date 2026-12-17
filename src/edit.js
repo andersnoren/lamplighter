@@ -17,7 +17,13 @@ import {
 	// eslint-disable-next-line @wordpress/no-unsafe-wp-apis
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
 } from '@wordpress/block-editor';
-import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
+import {
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+	useSyncExternalStore,
+} from '@wordpress/element';
 // The experimental components are the ones core's own sidebars use (ItemGroup
 // for the rows in Styles → Colors, the stacks and text around them), so
 // the block looks like the rest of the editor. Recheck them on each release.
@@ -53,6 +59,28 @@ import { arrowUpRight, check } from '@wordpress/icons';
 
 import blockIcon from './icon';
 import OwnColors, { ownPalette, startingPoint } from './own-colors';
+
+// Preview is shared by every toggle in the editor, as the palettes are: the
+// canvas has one set of colors, so they all show the same state. It goes
+// back to off when the last toggle is gone.
+const previewStore = {
+	value: false,
+	listeners: new Set(),
+	get: () => previewStore.value,
+	set( value ) {
+		previewStore.value = value;
+		previewStore.listeners.forEach( ( listener ) => listener() );
+	},
+	subscribe( listener ) {
+		previewStore.listeners.add( listener );
+		return () => {
+			previewStore.listeners.delete( listener );
+			if ( ! previewStore.listeners.size ) {
+				previewStore.value = false;
+			}
+		};
+	},
+};
 
 /**
  * The icon set a toggle shows, as lamplighter_resolve_icon(): the one it was
@@ -328,7 +356,11 @@ function toCSS( value ) {
 export default function Edit( { attributes, isSelected, setAttributes } ) {
 	const { alternateLabel, display, icon, label, labelPosition, style } =
 		attributes;
-	const [ preview, setPreview ] = useState( false );
+	const preview = useSyncExternalStore(
+		previewStore.subscribe,
+		previewStore.get
+	);
+	const setPreview = previewStore.set;
 	const [ canvas, setCanvas ] = useState();
 
 	// The palettes come from PHP through the editor settings (core/editor,
@@ -427,20 +459,23 @@ export default function Edit( { attributes, isSelected, setAttributes } ) {
 	};
 
 	// Preview: the alternate palette's CSS in the editor canvas, scoped to an
-	// attribute on its root, while the toggle is on.
+	// attribute on its root, while the toggle is on. Each toggle adds its own
+	// copy, and the attribute goes when the last copy does.
 	useEffect( () => {
 		if ( ! preview || ! canvas || ! alternateItem ) {
 			return;
 		}
 		const root = canvas.documentElement;
 		const styleTag = canvas.createElement( 'style' );
-		styleTag.id = 'lamplighter-preview';
+		styleTag.className = 'lamplighter-preview';
 		styleTag.textContent = alternateItem.css;
 		canvas.head.appendChild( styleTag );
 		root.setAttribute( 'data-lamplighter-preview', '' );
 		return () => {
 			styleTag.remove();
-			root.removeAttribute( 'data-lamplighter-preview' );
+			if ( ! canvas.querySelector( 'style.lamplighter-preview' ) ) {
+				root.removeAttribute( 'data-lamplighter-preview' );
+			}
 		};
 	}, [ preview, canvas, alternateItem ] );
 
