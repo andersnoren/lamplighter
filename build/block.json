@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "title": "Dark Mode Toggle",
   "category": "theme",
-  "icon": "lightbulb",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"><path d=\"M12 2v2.5\" fill=\"none\"/><path d=\"M6.25 8 12 4.5 17.75 8Z\" fill=\"currentColor\"/><path d=\"M5.25 8h13.5\" fill=\"none\"/><path d=\"M6.5 8l2 9.5h7l2-9.5\" fill=\"none\"/><path d=\"M9.5 8l1 9.5\" fill=\"none\"/><path d=\"M14.5 8l-1 9.5\" fill=\"none\"/><path d=\"M8.5 17.5 12 20l3.5-2.5Z\" fill=\"currentColor\"/></g></svg>",
   "description": "Let visitors switch your site between light and dark palettes.",
   "keywords": [
     "dark mode",
